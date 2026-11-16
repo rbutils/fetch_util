@@ -180,6 +180,7 @@ function listOwnedCardMetadataContext(card) {
 function listItemContextValues(item, primaryUrls, primaryRecordKeys, readTableHeaders) {
   if (item.groupLabel != null) return item.groupLabel ? [item.groupLabel] : [];
   if (!listItemOwnsCardContext(item, primaryRecordKeys)) return [];
+  if (item.sourceOwnedLegacyPeerContext) return item.detail ? [item.detail] : [];
   var card = item.card;
   var rowDetail = card && card.matches && card.matches("tr") ? stripGenericListControlPhrases(item.detail) : "";
   if (rowDetail) {
@@ -252,6 +253,9 @@ var listMarkdown = function(items, primaryUrls, primaryRecordKeys) {
   primaryRecordKeys = primaryRecordKeys || listPrimaryRecordKeys(items);
   var readTableHeaders = tableIndexHeaderReader();
   return items.map(function(item) {
+    if (item.sourceOrderedLegacyTableRecord) {
+      return "\n\n" + legacyListTableRecordMarkdown(item.sourceOrderedLegacyTableRecord) + "\n\n";
+    }
     var referenceOwner = item.card && listSelectedReferenceContextOwner(item.card, primaryRecordKeys.recordContext);
     if (referenceOwner) {
       return referenceOwner === item ? "\n\n" + listSelectedReferenceGroupMarkdown(item.card, primaryRecordKeys.recordContext) + "\n\n" : "";

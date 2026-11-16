@@ -27,6 +27,7 @@ markdown/lists/finalization.js
 markdown/lists/list_metadata.js
 markdown/lists/list_media_context.js
 markdown/lists/list_supplemental.js
+markdown/lists/legacy_table_records.js
 markdown/lists/lists.js
 markdown/inventory.js
 core/metadata/content_results.js

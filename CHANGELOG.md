@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain repeated unlinked publication records and their complete bodies in
+  legacy table-layout list Markdown without promoting their references to records.
+
 - Retain visible author and date metadata belonging to structured list records
   when their metadata wrappers would otherwise be removed as page chrome.
 

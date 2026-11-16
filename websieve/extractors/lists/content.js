@@ -4,6 +4,8 @@
     var best = bestListExtraction(metadata, pageTitles, options);
     sourceOwnedRecordMediaForItems(options.repeatedRecordCollection, best);
     var rankedMarkdown = best.markdown;
+    var rankedItems = best.items;
+    if (!best.sectionCount) best.items = listItemsWithLegacyTableRecords(best.root, best.items);
     if (!best.sectionCount) {
       var descriptions = listDescriptionParts(best.root, best.items, {
         preserveUnrepresentedText: true,
@@ -34,8 +36,8 @@
     var broadRootEvidence = substantialRoot ? 2 : 0;
     var headingRootEvidence = substantialRoot ? namedHeadingCount : 0;
     var portalSectionCount = Math.max(best.sectionCount || 0, headingRootEvidence, broadRootEvidence);
-    var portalEvidenceItemCount = best.portalEvidenceItemCount == null ? best.items.length : best.portalEvidenceItemCount;
-    var materializedItemCount = best.portalEvidenceMaterializedItemCount == null ? best.items.filter(function(item) {
+    var portalEvidenceItemCount = best.portalEvidenceItemCount == null ? rankedItems.length : best.portalEvidenceItemCount;
+    var materializedItemCount = best.portalEvidenceMaterializedItemCount == null ? rankedItems.filter(function(item) {
       return !!materializedHttpUrl(item && item.url);
     }).length : best.portalEvidenceMaterializedItemCount;
     var portalEvidence = options.portalRoot && portalSectionCount >= 2 && portalEvidenceItemCount >= 4 && materializedItemCount >= 2 ? {

@@ -69,6 +69,7 @@
   function listDescriptionFigureParts(root, items) {
     if (!items || !items.length) return [];
     var figures = Array.from(root.querySelectorAll("figure")).filter(function(figure) {
+      if (listLegacyTableRecordOwns(items, figure)) return false;
       if (figure.closest("a[href], nav, header, footer, form, menu, [role='navigation'], [role='menu'], [role='toolbar'], [role='dialog']") ||
           listCardNodeHidden(figure) || listNodeWithinClosedDisclosure(figure)) return false;
       var caption = figure.querySelector("figcaption");
@@ -101,6 +102,7 @@
   function listDescriptionImageParts(root, items, figures) {
     if (!items || !items.length) return [];
     return Array.from(root.querySelectorAll("img[src]")).filter(function(image) {
+      if (listLegacyTableRecordOwns(items, image)) return false;
       if (!materializedHttpUrl(image.getAttribute("src")) || listCardNodeHidden(image) ||
           listNodeWithinClosedDisclosure(image) ||
           image.closest("p, blockquote, h1, h2, h3, h4, h5, h6, pre, code, kbd, samp, nav, header, footer, aside, form, button, menu, [role='navigation'], [role='menu'], [role='toolbar'], [role='dialog'], [role='tab'], [role='menuitem']")) return false;
@@ -172,6 +174,7 @@
     }).filter(Boolean);
     var selector = hasItems ? "h1, h2, h3, h4, h5, h6, p, blockquote, pre" : "h1, h2, h3, p, blockquote";
     root.querySelectorAll(selector + (includeInlineProse ? ", div" : "")).forEach(function(el) {
+      if (listLegacyTableRecordOwns(items, el)) return;
       if (listCardNodeHidden(el) || listNodeWithinClosedDisclosure(el)) return;
       if (outerArticles.covered.has(el) || unselectedRecords.covered.has(el)) return;
       if (figureParts.concat(listParts).some(function(part) { return part.node.contains(el); })) return;

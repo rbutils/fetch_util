@@ -99,6 +99,7 @@
       (part.sourceNodes || [part.node]).filter(Boolean).forEach(function(node) { descriptionOwners.add(node); });
     });
     var links = Array.from(extraction.root.querySelectorAll("a[href]")).filter(function(link) {
+      if (listLegacyTableRecordOwns(extraction.items, link)) return false;
       if (listCardNodeHidden(link) || listNodeWithinClosedDisclosure(link)) return false;
       if (link.closest("nav, header, footer, form, menu, dialog, [role='navigation'], [role='menu'], [role='toolbar'], [aria-modal='true']")) return false;
       var text = normalizeText(link.textContent);

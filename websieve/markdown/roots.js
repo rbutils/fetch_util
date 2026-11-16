@@ -1,8 +1,8 @@
-  function markdownFor(html, allowSerializedOwnedPublicPreviews, allowArticleMailto, preserveCleanedRoot, convertRoot) {
+  function markdownFor(html, allowSerializedOwnedPublicPreviews, allowArticleMailto, preserveCleanedRoot, convertRoot, preserveOwnedTableMaterial) {
     if (typeof TurndownService !== "function") return html;
     var root = document.createElement("div");
     root.innerHTML = html;
-    return convertMarkdownRoot(root, allowSerializedOwnedPublicPreviews, allowArticleMailto, preserveCleanedRoot, convertRoot);
+    return convertMarkdownRoot(root, allowSerializedOwnedPublicPreviews, allowArticleMailto, preserveCleanedRoot, convertRoot, preserveOwnedTableMaterial);
   }
 
   function markdownFromDisposableRoot(root, allowSerializedOwnedPublicPreviews, allowArticleMailto, preserveCleanedRoot, convertRoot) {

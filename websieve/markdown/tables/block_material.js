@@ -100,7 +100,7 @@
     });
   }
 
-  function blockMaterialTableHtml(table, allowArticleMailto) {
+  function blockMaterialTableHtml(table, allowArticleMailto, preserveOwnedTableMaterial) {
     var clone = table.cloneNode(true);
     var walker = document.createTreeWalker(clone, NodeFilter.SHOW_COMMENT);
     var comments = [];
@@ -112,10 +112,15 @@
     var holder = document.createElement("div");
     holder.appendChild(clone);
     materializeHttpAttributes(holder, false, allowArticleMailto !== false);
-    return singleBlockMaterializedHtml(sanitizedHtml(clone.outerHTML));
+    // Some callers have already admitted and visibility-pruned a physical
+    // record. Reclassifying its table as page chrome would discard its body.
+    if (preserveOwnedTableMaterial) stripTerminalArticleCollectionMarkers(clone);
+    var html = preserveOwnedTableMaterial ?
+      materializedHtml(clone.outerHTML, allowArticleMailto !== false) : sanitizedHtml(clone.outerHTML);
+    return singleBlockMaterializedHtml(html);
   }
 
-  function prepareBlockMaterialTables(root, allowArticleMailto) {
+  function prepareBlockMaterialTables(root, allowArticleMailto, preserveOwnedTableMaterial) {
     var attribute = "data-fetch-util-table-block";
     while (root.hasAttribute(attribute) || root.querySelector("[" + attribute + "]")) attribute += "-owned";
     var prefix = "FETCHUTILTABLEBLOCK";
@@ -124,7 +129,7 @@
     root.querySelectorAll("table").forEach(function(table) {
       if (table.parentElement && table.parentElement.closest("table, pre, code")) return;
       if (!tableRequiresBlockMaterial(table)) return;
-      tables.push(blockMaterialTableHtml(table, allowArticleMailto));
+      tables.push(blockMaterialTableHtml(table, allowArticleMailto, preserveOwnedTableMaterial));
       table.setAttribute(attribute, String(tables.length - 1));
       // The complete snapshot owns every descendant; discarded vendor traversal
       // must not normalize literal programs or flatten the original cell roles.

@@ -17,7 +17,7 @@
     return [heading, details, body].filter(Boolean).join("\n\n");
   }
 
-  function convertMarkdownRoot(root, allowSerializedOwnedPublicPreviews, allowArticleMailto, preserveCleanedRoot, convertRoot) {
+  function convertMarkdownRoot(root, allowSerializedOwnedPublicPreviews, allowArticleMailto, preserveCleanedRoot, convertRoot, preserveOwnedTableMaterial) {
     pruneClosedMarkdownDisclosures(root);
     var namedTargets = prepareMarkdownNamedTargets(root);
     var frameReferences = markdownFrameReferences(root);
@@ -32,7 +32,7 @@
     namedTargets = materializeMarkdownHeadingTargets(root, namedTargets);
     materializeMarkdownFrameReferences(root, frameReferences);
     preserveUnlabeledMarkdownDestinations(root);
-    var blockMaterialTables = prepareBlockMaterialTables(root, allowArticleMailto);
+    var blockMaterialTables = prepareBlockMaterialTables(root, allowArticleMailto, preserveOwnedTableMaterial);
     var blockMaterialLinks = prepareBlockMaterialLinks(root, allowArticleMailto);
     normalizeCodeBlocks(root);
     var blockOwnedPrograms = prepareBlockOwnedLiteralPrograms(root);
