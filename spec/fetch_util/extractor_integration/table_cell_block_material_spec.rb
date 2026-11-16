@@ -154,7 +154,7 @@ RSpec.describe 'FetchUtil complete block material inside table cells' do
     table = "<table><tbody><tr><td>Complete program</td><td><pre><code>#{CGI.escapeHTML(program)}</code></pre></td></tr></tbody></table>"
     with_complex_table(table) do |payload|
       rendered = expect_complete_table_material(payload)
-      expect(rendered.at_css('pre code').text).to eq("    first_code()\n\n    last_code()  ")
+      expect(rendered.at_css('pre code').text).to eq(program)
     end
   end
 
