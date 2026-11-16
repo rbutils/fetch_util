@@ -82,7 +82,7 @@ RSpec.describe 'Physical reference bindings inside complete programs' do
       JS
       before = page.evaluate('document.body.innerHTML')
       payload = extract(page)
-      expected = "😀\nCall(</pre>);"
+      expected = "\n😀\nCall(</pre>);\n"
       [payload.fetch('html'), payload.fetch('markdown')].each do |value|
         root = Nokogiri::HTML5.fragment(value)
         expect(root.at_css('pre code').text).to eq(expected)

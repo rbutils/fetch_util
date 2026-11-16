@@ -7,7 +7,7 @@
     return element;
   }
 
-  function appendLinkedCodeReferences(code, text, source) {
+  function appendLinkedCodeReferences(code, text, source, preserveBoundaryLines) {
     if (!source) return false;
     var nodes = Array.isArray(source) ? source : [source];
     var hasReference = nodes.some(function(node) {
@@ -19,13 +19,13 @@
     });
     if (!hasReference) return false;
 
-    var surface = namedCodeTargetSurface(source, true);
-    if (cleanCodeText(surface.text) !== text || !surface.references.some(function(reference) {
+    var surface = namedCodeTargetSurface(source, true, preserveBoundaryLines);
+    if (cleanCodeText(surface.text, preserveBoundaryLines) !== text || !surface.references.some(function(reference) {
       return reference.end > reference.start;
     })) return false;
 
     var normalized = surface.text.replace(/\r\n?/g, "\n");
-    var leading = (normalized.match(/^\n+/) || [""])[0].length;
+    var leading = preserveBoundaryLines ? 0 : (normalized.match(/^\n+/) || [""])[0].length;
     var cursor = 0, normalizedOffset = 0, previous = 0;
     var parents = [code];
     surface.bindings.forEach(function(binding) {

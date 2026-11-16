@@ -2,10 +2,9 @@
     return String(text || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
 
-  function cleanCodeText(text) {
-    return String(text || "")
-      .replace(/\r\n?/g, "\n")
-      .replace(/^\n+|\n+$/g, "");
+  function cleanCodeText(text, preserveBoundaryLines) {
+    var normalized = String(text || "").replace(/\r\n?/g, "\n");
+    return preserveBoundaryLines ? normalized : normalized.replace(/^\n+|\n+$/g, "");
   }
 
   function fencedCodeBlock(language, text) {
@@ -14,7 +13,8 @@
       return Math.max(length, run.length + 1);
     }, 3);
     var fence = "`".repeat(fenceLength);
-    return "\n\n" + fence + language + "\n" + text + "\n" + fence + "\n\n";
+    var closingSeparator = /\n$/.test(text) ? "" : "\n";
+    return "\n\n" + fence + language + "\n" + text + closingSeparator + fence + "\n\n";
   }
 
   function guessCodeLanguage(node) {
@@ -124,7 +124,7 @@
     root.querySelectorAll("pre").forEach(function(pre) {
       var code = pre.querySelector("code") || document.createElement("code");
       var language = code.getAttribute("data-language") || guessCodeLanguage(code) || guessCodeLanguage(pre);
-      var replacement = normalizedCodeElement(code.textContent || pre.textContent, language, code.parentNode ? code : pre);
+      var replacement = normalizedCodeElement(code.textContent || pre.textContent, language, code.parentNode ? code : pre, true);
       pre.replaceChildren(replacement);
     });
   }

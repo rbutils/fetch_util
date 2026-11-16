@@ -100,7 +100,7 @@
           if (program) return program.html ? "\n\n" + program.html + "\n\n" : fencedCodeBlock(program.language, program.text);
         }
         var code = node.querySelector("code");
-        var text = cleanCodeText(code ? code.textContent : node.textContent);
+        var text = cleanCodeText(code ? code.textContent : node.textContent, true);
         if (!text) return "\n\n";
         var language = (code && code.getAttribute("data-language")) || guessCodeLanguage(code || node);
         return fencedCodeBlock(language, text);

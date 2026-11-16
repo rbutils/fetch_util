@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- Preserve authored leading and trailing lines in complete block programs through
+  Native and Markdown output, retaining Native named-target offsets and HTML-program
+  linked-reference bindings without importing hidden source lines.
+
 - Retain complete source-owned linked resource button labels and destinations before
   Readability selection, preserving rich material and independent occurrences.
 

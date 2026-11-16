@@ -38,7 +38,7 @@ RSpec.describe 'Named code target preservation' do
       payload = extract(page)
       selected = Nokogiri::HTML5.fragment(payload.fetch('html'))
       code = selected.at_css('pre code')
-      expected = lines.join("\n")
+      expected = "\n\n#{lines.join("\n")}\n\n"
       expect(code.text).to eq(expected)
       expect(code['data-language']).to eq('python')
       expect(code.css('a').map { |node| node['id'] }).to eq(['program-start'] + (1..603).map { |index| "line-#{index}" } + ['program-end'])
@@ -46,9 +46,11 @@ RSpec.describe 'Named code target preservation' do
         anchor = code.at_css("a#line-#{index}")
         expect(%w[name href title].map { |attribute| anchor[attribute] }).to eq(["line-#{index}", "#{base}#line-#{index}", "Source line #{index}"])
         prefix = anchor.xpath('preceding-sibling::text()').map(&:text).join
-        expect(prefix).to eq(index == 1 ? '' : "#{lines.take(index - 1).join("\n")}\n")
+        expect(prefix).to eq(index == 1 ? "\n\n" : "\n\n#{lines.take(index - 1).join("\n")}\n")
       end
-      expect(payload.fetch('markdown')).to include("````python\n#{expected}\n````", "[last instruction line](#{base}#line-603)")
+      expect(code.at_css('#program-start').xpath('preceding-sibling::text()').map(&:text).join).to eq("\n\n")
+      expect(code.at_css('#program-end').xpath('preceding-sibling::text()').map(&:text).join).to eq("\n\n#{lines.join("\n")}\n")
+      expect(payload.fetch('markdown')).to include("````python\n#{expected}````", "[last instruction line](#{base}#line-603)")
       expect(payload.fetch('markdown')).not_to include('<a id="line-')
       expect(extract(page)).to eq(payload)
       expect(page.evaluate('document.body.innerHTML')).to eq(before)
@@ -89,12 +91,15 @@ RSpec.describe 'Named code target preservation' do
     HTML
     with_url_page('https://reference.example.test/manual/', named_code_reference(content)) do |page|
       before = page.evaluate('document.body.innerHTML')
+      source_program = page.evaluate('document.querySelector("pre code").textContent')
+      expect(source_program).to eq("\nconst α = \"😀\";\nconst β = α;\nprint(β);\n")
       payload = extract(page)
       selected = Nokogiri::HTML5.fragment(payload.fetch('html'))
       code = selected.at_css('pre code')
-      expect(code.text).to eq("const α = \"😀\";\nconst β = α;\nprint(β);")
+      expect(code.text).to eq(source_program)
       expect(code.css('a').map { |node| node['id'] }).to eq(%w[block-one block-two block-three])
-      expect(code.at_css('#block-two').xpath('preceding-sibling::text()').map(&:text).join).to eq("const α = \"😀\";\n")
+      expect(code.at_css('#block-one').xpath('preceding-sibling::text()').map(&:text).join).to eq("\n")
+      expect(code.at_css('#block-two').xpath('preceding-sibling::text()').map(&:text).join).to eq("\nconst α = \"😀\";\n")
       expect(code['data-language']).to eq('javascript')
       expect(page.evaluate('document.body.innerHTML')).to eq(before)
     end
@@ -119,10 +124,10 @@ RSpec.describe 'Named code target preservation' do
       before = page.evaluate('document.body.innerHTML')
       payload = extract(page)
       code = Nokogiri::HTML5.fragment(payload.fetch('html')).at_css('pre code')
-      expect(code.text).to eq("first😀\nsecond")
-      expect(code.at_css('#between-endings').xpath('preceding-sibling::text()').map(&:text).join).to eq("first😀\n")
+      expect(code.text).to eq("\nfirst😀\nsecond\n")
+      expect(code.at_css('#between-endings').xpath('preceding-sibling::text()').map(&:text).join).to eq("\nfirst😀\n")
       expect(code.at_css('#between-endings')['href']).to eq("#{base}#between-endings")
-      expect(code.at_css('#final-target').xpath('preceding-sibling::text()').map(&:text).join).to eq("first😀\nsecond")
+      expect(code.at_css('#final-target').xpath('preceding-sibling::text()').map(&:text).join).to eq("\nfirst😀\nsecond\n")
       expect(page.evaluate('document.body.innerHTML')).to eq(before)
     end
   end

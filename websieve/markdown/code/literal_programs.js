@@ -7,7 +7,7 @@
       // Keep that input intact instead of exposing the discarded-child token.
       if (pre.closest("table")) return;
       var code = pre.querySelector("code");
-      var text = cleanCodeText(code ? code.textContent : pre.textContent);
+      var text = cleanCodeText(code ? code.textContent : pre.textContent, true);
       if (!text) return;
       var language = (code && code.getAttribute("data-language")) || guessCodeLanguage(code || pre);
       pre.setAttribute(attribute, String(programs.length));
