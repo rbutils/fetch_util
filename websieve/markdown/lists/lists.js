@@ -155,6 +155,28 @@ function listItemSocialFields(item) {
   };
 }
 
+function listOwnedCardMetadataContext(card) {
+  if (!card || !card.querySelectorAll) return null;
+  var owners = Array.prototype.filter.call(card.querySelectorAll("*"), function(node) {
+    return (node.__fetchUtilOwnedCardMetadata || listOwnedCardMetadata(node)) &&
+      closestGenericListCard(node) === card;
+  }).filter(function(node, _index, all) {
+    return !all.some(function(parent) { return parent !== node && parent.contains(node); });
+  });
+  if (!owners.length) return null;
+  var values = owners.map(function(owner) {
+    var clone = listRecordCloneWithTimeDeclarations(owner);
+    pruneListCardVisibility(owner, clone);
+    clone.querySelectorAll("nav, header, footer, aside, form, [role='navigation'], [role='menu'], [role='toolbar']").forEach(function(control) {
+      control.remove();
+    });
+    stripUIWidgets(clone, { preserveCommentCounts: true });
+    pruneClosedMarkdownDisclosures(clone);
+    return listTextWithReferences(clone, true);
+  }).filter(Boolean);
+  return values.length ? { nodes: owners, values: values } : null;
+}
+
 function listItemContextValues(item, primaryUrls, primaryRecordKeys, readTableHeaders) {
   if (item.groupLabel != null) return item.groupLabel ? [item.groupLabel] : [];
   if (!listItemOwnsCardContext(item, primaryRecordKeys)) return [];
@@ -170,6 +192,7 @@ function listItemContextValues(item, primaryUrls, primaryRecordKeys, readTableHe
 
   var compactMetadata = listCompactMetadataRow(card, item);
   var socialFields = listItemSocialFields(item);
+  var ownedMetadata = listOwnedCardMetadataContext(card);
   var compactSummary = listCompactMetadataFollowingField(
     card,
     compactMetadata,
@@ -181,8 +204,8 @@ function listItemContextValues(item, primaryUrls, primaryRecordKeys, readTableHe
     listCompactMetadataRepresents(compactMetadata, item.category) ? "" : item.category,
     item.contextHeading,
     compactSummary ? "" : item.summary,
-    socialFields.author,
-    listCompactMetadataContains(compactMetadata, socialFields.timeNode) ? "" : socialFields.time,
+    ownedMetadata ? ownedMetadata.values.join(" - ") : socialFields.author,
+    ownedMetadata || listCompactMetadataContains(compactMetadata, socialFields.timeNode) ? "" : socialFields.time,
     listCompactMetadataContains(compactMetadata, socialFields.scoreNode) ? "" : socialFields.score,
     socialFields.replyCount,
     socialFields.community,
@@ -191,7 +214,7 @@ function listItemContextValues(item, primaryUrls, primaryRecordKeys, readTableHe
   ];
   var detailCard = item.supplementalCard || card;
   var supplementalDetail = listExactPrimaryAliasDetail(item.detail, item) ? "" :
-    listSupplementalDetail(item, contextValues, detailCard, primaryUrls, primaryRecordKeys, imageContext);
+    listSupplementalDetail(item, contextValues, detailCard, primaryUrls, primaryRecordKeys, imageContext, ownedMetadata);
   if (listExactPrimaryAliasDetail(supplementalDetail, item)) supplementalDetail = "";
   if (supplementalDetail) contextValues.push(supplementalDetail);
   if (item.contextHeading && item.summary) {

@@ -59,7 +59,7 @@ function listSupplementalResourceReference(link, item, card, selectedContext, ca
   return true;
 }
 
-function listSupplementalDetail(item, contextValues, card, primaryUrls, primaryRecordKeys, imageContext) {
+function listSupplementalDetail(item, contextValues, card, primaryUrls, primaryRecordKeys, imageContext, ownedMetadata) {
   if (!card || !card.cloneNode) return listDetailWithoutContext(item.detail, contextValues);
   var selectedContentCard = item.contentCard;
   var sourceCard = item.card;
@@ -70,6 +70,11 @@ function listSupplementalDetail(item, contextValues, card, primaryUrls, primaryR
     card = outerCard;
   }
   var clone = card.cloneNode(true);
+  var ownedMetadataClones = ((ownedMetadata && ownedMetadata.nodes) || []).map(function(node) {
+    var source = card === item.card ? node :
+      (item.supplementalSourceClones && item.supplementalSourceClones.get(node));
+    return source && card.contains(source) ? listClonedCardNode(card, clone, source) : null;
+  }).filter(Boolean);
   var representedImages = imageContext ? imageContext.images.map(function(image) {
     return listClonedCardNode(card, clone, image);
   }).filter(Boolean) : [];
@@ -166,6 +171,7 @@ function listSupplementalDetail(item, contextValues, card, primaryUrls, primaryR
     return listClonedCardNode(card, clone, heading);
   }));
   pruneListCardVisibility(card, clone);
+  ownedMetadataClones.forEach(function(node) { node.remove(); });
   representedImages.forEach(function(image) { image.remove(); });
   selectedFields.forEach(function(field) {
     if (field && field.remove) field.remove();

@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain visible author and date metadata belonging to structured list records
+  when their metadata wrappers would otherwise be removed as page chrome.
+
 - Preserve authored leading and trailing lines in complete block programs through
   Native and Markdown output, retaining Native named-target offsets and HTML-program
   linked-reference bindings without importing hidden source lines.
