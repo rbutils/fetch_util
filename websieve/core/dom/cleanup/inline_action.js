@@ -58,7 +58,16 @@
     var after = paragraph.ownerDocument.createRange();
     after.selectNodeContents(paragraph);
     after.setStartAfter(node);
-    return /\p{L}/u.test(before.toString()) && /\p{L}/u.test(after.toString());
+    var preceding = normalizeText(before.toString());
+    var following = normalizeText(after.toString());
+    if (/\p{L}/u.test(preceding) && /\p{L}/u.test(following)) return true;
+    // A list can name a resource first and explain it after a separator.
+    // Its leading link is not a page action merely because of its label.
+    if (!paragraph.matches("li") || preceding || link.matches("[role], [aria-controls], [aria-expanded], [aria-haspopup], [download]") ||
+        link.closest("header, footer, aside, [role='toolbar'], [role='menu'], [hidden], [aria-hidden='true'], details:not([open])") ||
+        link.querySelector("button, input, select, textarea, [role='button']") || elementSubtreeHidden(link)) return false;
+    var description = following.match(/^(?:[-–—:]|\u2013|\u2014)\s*(.+)$/u);
+    return !!(description && /\p{L}/u.test(description[1]));
   }
 
   function authoredCardActionReference(node) {

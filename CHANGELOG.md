@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain safe, independently described list-resource links whose labels resemble
+  interface actions, while continuing to remove actual controls.
+
 - Retain visible plain-link group entries when presentation classes make their
   individual links look like cards, without including hidden navigation.
 
