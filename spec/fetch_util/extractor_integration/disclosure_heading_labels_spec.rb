@@ -58,6 +58,85 @@ RSpec.describe 'Complete physical disclosure heading labels' do
     end
   end
 
+  it 'retains headings inside closed disclosure buttons without publishing closed bodies' do
+    labels = ['Field methods', 'Data sources', 'Field methods']
+    controls = labels.each_with_index.map do |label, index|
+      <<~HTML
+        <section><button type="button" aria-expanded="false" aria-controls="closed-#{index}">
+          <div><h3 id="heading-#{index}">#{label}</h3><a href="#heading-#{index}"><img src="/anchor.svg" alt=""></a></div>
+          <svg aria-hidden="true"><path d="M0 0"></path></svg>
+        </button><div id="closed-#{index}" hidden><p>Closed answer #{index}</p></div></section>
+      HTML
+    end.join
+    html = disclosure_heading_page(<<~HTML, docs: true)
+      <article class="md-content__inner md-typeset"><h1>Publication toolkit</h1>
+      <p>The complete published introduction precedes each independently visible disclosure heading.</p>
+      #{controls}
+      <section><button aria-expanded="true" aria-controls="open-rich"><div>
+        <a href="https://resources.example.test/earlier">Earlier resource</a>
+        <h3 id="rich-heading">Open <em>field</em> methods</h3>
+        <a href="https://resources.example.test/supplement">Supplement<span aria-hidden="true"> Secret suffix</span></a>
+        <a aria-hidden="true" href="https://resources.example.test/hidden">Hidden resource</a>
+      </div></button><div id="open-rich"><p>Complete open answer</p></div></section>
+      <p>The complete public conclusion remains after the final disclosure.</p></article>
+    HTML
+    with_url_page('https://publication.example.test/handbook/questions/', html) do |page|
+      before = page.evaluate('document.body.outerHTML')
+      payload = extract(page)
+      native = Nokogiri::HTML5(payload.fetch('html'))
+      expect(native.css('h3').map(&:text)).to eq(labels + ['Open field methods'])
+      expect(native.css('h3').map { |heading| heading['id'] }).to eq(%w[heading-0 heading-1 heading-2 rich-heading])
+      expect(native.at_css('#rich-heading em').text).to eq('field')
+      expect(native.css('a[href="https://resources.example.test/supplement"]').map(&:text)).to eq(['Supplement'])
+      expect(native.css('a[href="https://resources.example.test/earlier"], #rich-heading, a[href="https://resources.example.test/supplement"]').map(&:text)).to eq(
+        ['Earlier resource', 'Open field methods', 'Supplement']
+      )
+      expect(payload.fetch('markdown').scan(/^### Field methods$/).size).to eq(2)
+      expect(payload.fetch('markdown')).to include('### Data sources', 'Complete open answer', 'complete public conclusion')
+      expect(payload.fetch('markdown')).to include('[Earlier resource](https://resources.example.test/earlier)', '[Supplement](https://resources.example.test/supplement)')
+      expect(payload.fetch('markdown')).not_to include('Closed answer', 'Hidden resource', 'Secret suffix')
+      expect(page.evaluate('document.body.outerHTML')).to eq(before)
+    end
+  end
+
+  it 'does not promote nested navigation, forms, hidden labels or ambiguous controls' do
+    html = disclosure_heading_page(<<~HTML, docs: true)
+      <article class="md-content__inner md-typeset"><h1>Publication toolkit</h1>
+      <p>The complete published explanation remains independent of interface controls.</p>
+      <button aria-expanded="false" aria-haspopup="menu"><h3>Nested menu control</h3></button>
+      <nav><button aria-expanded="false"><h3>Nested navigation control</h3></button></nav>
+      <form><button aria-expanded="false"><h3>Nested form control</h3></button></form>
+      <button hidden aria-expanded="false"><h3>Nested hidden control</h3></button>
+      <button aria-expanded="false" aria-hidden="true"><h3>Nested accessibility-hidden control</h3></button>
+      <button aria-expanded="false"><h3 hidden>Nested hidden heading</h3></button>
+      <button aria-expanded="false"><h3>Partially <span hidden>hidden</span> heading</h3></button>
+      <button aria-expanded="false"><h3>Play</h3></button>
+      <button aria-expanded="false" role="switch"><h3>Nested switch control</h3></button>
+      <button aria-expanded="false"><h3>Unrelated label</h3>Expand this panel</button>
+      <button aria-expanded="false"><h3>Unsafe resource label</h3><a href="javascript:alert(1)">Unsafe resource</a></button>
+      <button aria-expanded="false"><h3>Navigation resource label</h3><nav><a href="/navigation">Navigation resource</a></nav></button>
+      <button aria-expanded="false"><h3>Image resource label</h3><img src="/chart.png" alt="Visible chart"></button>
+      <button aria-expanded="false"><h3>First ambiguous label</h3><h3>Second ambiguous label</h3></button>
+      <button><h3>Unrelated nested control</h3></button>
+      <details><summary>Closed resources</summary>
+      <button aria-expanded="false"><h3>Nested closed control</h3></button></details>
+      </article>
+    HTML
+    with_url_page('https://publication.example.test/handbook/questions/', html) do |page|
+      before = page.evaluate('document.body.outerHTML')
+      payload = extract(page)
+      expect(payload.fetch('markdown')).to include('complete published explanation')
+      expect(payload.fetch('markdown')).not_to include(
+        'Nested menu control', 'Nested navigation control', 'Nested form control', 'Nested hidden control',
+        'Nested accessibility-hidden control', 'Nested hidden heading', 'Partially hidden heading',
+        'Play', 'Nested switch control', 'Unrelated label', 'Expand this panel', 'Unsafe resource label', 'Unsafe resource',
+        'Navigation resource label', 'Navigation resource', 'Image resource label',
+        'First ambiguous label', 'Second ambiguous label', 'Unrelated nested control', 'Nested closed control'
+      )
+      expect(page.evaluate('document.body.outerHTML')).to eq(before)
+    end
+  end
+
   it 'keeps menu, player, form, hidden and unrelated controls distinct from authored headings' do
     html = disclosure_heading_page(<<~HTML, docs: true)
       <article class="md-content__inner md-typeset"><h1>Publication toolkit</h1>

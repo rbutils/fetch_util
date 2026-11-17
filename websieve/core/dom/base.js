@@ -254,6 +254,10 @@
       if (el.hasAttribute("data-fetchutil-preserve")) return;
       if (el.tagName !== "BUTTON" && el.getAttribute("role") === "button" &&
           el.querySelector("a[href], pre, code, table, img, picture, video, audio, article, section, ul, ol, blockquote")) return;
+      if (el.querySelector("h1, h2, h3, h4, h5, h6")) {
+        preserveNestedDisclosureHeading(el);
+        return;
+      }
       var heading = el.parentElement && el.parentElement.closest("h1, h2, h3, h4, h5, h6");
       if (!meaningfulButtonText(text) && !meaningfulDisclosureHeading(el, heading, text)) return;
       var replacement = document.createElement(heading ? "span" : "p");

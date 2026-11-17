@@ -86,4 +86,73 @@ RSpec.describe 'Plain Readability disclosure headings' do
       end
     end
   end
+
+  it 'preserves headings nested inside disclosure buttons in source order without closed answers' do
+    labels = ['Field methods', 'Data sources', 'Field methods']
+    material = labels.each_with_index.map do |label, index|
+      <<~HTML
+        <section><button type="button" aria-expanded="false" aria-controls="closed-nested-#{index}">
+          <div><h3 id="nested-heading-#{index}">#{label}</h3><a href="#nested-heading-#{index}"><img src="/anchor.svg" alt=""></a></div>
+          <svg aria-hidden="true" width="24" height="24"><path d="M0 0"></path></svg>
+        </button><div id="closed-nested-#{index}" hidden><p>Nested closed answer #{index}</p></div></section>
+      HTML
+    end.join
+    material += <<~HTML
+      <section><button aria-expanded="true" aria-controls="nested-rich-open"><div>
+        <a href="https://resources.example.test/earlier">Earlier resource</a>
+        <h3 id="nested-rich-heading">Open <em>field</em> methods</h3>
+        <a href="https://resources.example.test/supplement">Supplement<span aria-hidden="true"> Secret suffix</span></a>
+        <a aria-hidden="true" href="https://resources.example.test/hidden">Hidden resource</a>
+      </div></button><div id="nested-rich-open"><p>Complete open answer</p></div></section>
+    HTML
+    with_disclosure_article(material) do |native, markdown, _payload|
+      [native, markdown].each do |document|
+        expect(document.css('h3').map(&:text)).to eq(labels + ['Open field methods'])
+        expect(document.css('h3 em').map(&:text)).to eq(['field'])
+        expect(document.css('a[href="https://resources.example.test/supplement"]').map(&:text)).to eq(['Supplement'])
+        expect(document.css('a[href="https://resources.example.test/earlier"]').map(&:text)).to eq(['Earlier resource'])
+        expect(document.text.index('Earlier resource')).to be < document.text.index('Open field methods')
+        expect(document.text.index('Open field methods')).to be < document.text.index('Supplement')
+        expect(document.text).to include('Complete open answer')
+        expect(document.text).not_to include('Nested closed answer', 'Hidden resource', 'Secret suffix')
+      end
+      expect(native.css('h3').map { |heading| heading['id'] }).to eq(
+        %w[nested-heading-0 nested-heading-1 nested-heading-2 nested-rich-heading]
+      )
+    end
+  end
+
+  it 'does not promote nested hidden, menu, form, player or ambiguous controls' do
+    material = <<~HTML
+      <button aria-expanded="false" aria-haspopup="menu"><h3>Nested menu control</h3></button>
+      <nav><button aria-expanded="false"><h3>Nested navigation control</h3></button></nav>
+      <form><button aria-expanded="false"><h3>Nested form control</h3></button></form>
+      <button hidden aria-expanded="false"><h3>Nested hidden control</h3></button>
+      <button aria-expanded="false" aria-hidden="true"><h3>Nested accessibility-hidden control</h3></button>
+      <button aria-expanded="false"><h3 hidden>Nested hidden heading</h3></button>
+      <button aria-expanded="false"><h3>Partially <span hidden>hidden</span> heading</h3></button>
+      <button aria-expanded="false"><h3>Play</h3></button>
+      <button aria-expanded="false" role="switch"><h3>Nested switch control</h3></button>
+      <button aria-expanded="false"><h3>Unrelated label</h3>Expand this panel</button>
+      <button aria-expanded="false"><h3>Unsafe resource label</h3><a href="javascript:alert(1)">Unsafe resource</a></button>
+      <button aria-expanded="false"><h3>Navigation resource label</h3><nav><a href="/navigation">Navigation resource</a></nav></button>
+      <button aria-expanded="false"><h3>Image resource label</h3><img src="/chart.png" alt="Visible chart"></button>
+      <button aria-expanded="false"><h3>First ambiguous label</h3><h3>Second ambiguous label</h3></button>
+      <button><h3>Unrelated nested control</h3></button>
+      <details><summary>Closed resources</summary>
+      <button aria-expanded="false"><h3>Nested closed control</h3></button></details>
+    HTML
+    with_disclosure_article(material) do |native, markdown, _payload|
+      [native, markdown].each do |document|
+        expect(document.text).not_to include(
+          'Nested menu control', 'Nested navigation control', 'Nested form control', 'Nested hidden control',
+          'Nested accessibility-hidden control', 'Nested hidden heading', 'Partially hidden heading',
+          'Play', 'Nested switch control', 'Unrelated label', 'Expand this panel', 'Unsafe resource label', 'Unsafe resource',
+          'Navigation resource label', 'Navigation resource', 'Image resource label',
+          'First ambiguous label', 'Second ambiguous label',
+          'Unrelated nested control', 'Nested closed control'
+        )
+      end
+    end
+  end
 end

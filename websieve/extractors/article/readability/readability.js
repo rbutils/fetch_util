@@ -142,6 +142,15 @@
   function preserveReadabilityDisclosureHeadings(root, sourceClones) {
     sourceClones.forEach(function(clone, source) {
       if (!source || source.localName !== "button" || !clone || clone.localName !== "button" || !root.contains(clone)) return;
+      var nestedHeadings = source.querySelectorAll("h1, h2, h3, h4, h5, h6");
+      if (nestedHeadings.length) {
+        var sourceNestedHeading = nestedDisclosureHeading(source);
+        var cloneNestedHeading = sourceNestedHeading && sourceClones.get(sourceNestedHeading);
+        if (!cloneNestedHeading || !clone.contains(cloneNestedHeading) ||
+            normalizeText(sourceNestedHeading.textContent) !== normalizeText(cloneNestedHeading.textContent)) return;
+        preserveNestedDisclosureHeading(clone);
+        return;
+      }
       var sourceHeading = source.parentElement && source.parentElement.closest("h1, h2, h3, h4, h5, h6");
       var clonedHeading = sourceHeading && sourceClones.get(sourceHeading);
       if (!clonedHeading || !clonedHeading.contains(clone) || !root.contains(clonedHeading)) return;

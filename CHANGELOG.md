@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain visible headings inside disclosure buttons while keeping closed answers
+  and unrelated interface controls out of the extracted content.
+
 - Retain independently corroborated featured homepage resources without retaining
   surrounding navigation, advertising, or purchase controls.
 
