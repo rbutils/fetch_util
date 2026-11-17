@@ -1468,6 +1468,7 @@ RSpec.describe "extract asset bundle" do
         extractors/lists/generic/sections/editorial_asides.js
         extractors/lists/generic/sections/homepage_information_asides.js
         extractors/lists/generic/sections/homepage_featured_resources.js
+        extractors/lists/generic/sections/homepage_linked_image_collections.js
         classifiers/list_pages/chrome/informational_groups.js
         classifiers/list_pages/chrome/image_collections.js
       ], "classifiers/list_pages/chrome.js"],
