@@ -131,4 +131,79 @@ RSpec.describe 'List section heading context' do
       expect(markdown).not_to include('Publisher navigation', 'Navigation options', '/menu)')
     end
   end
+
+  it 'keeps a div-owned semantic heading with its following article collection' do
+    records = (1..6).map do |number|
+      "<article><h3><a href='/story/#{number}'>Local investigation number #{number}</a></h3>" \
+        '<div>Correspondents explain the evidence for local residents.</div></article>'
+    end.join
+    html = '<html><head><title>Regional bulletin</title></head><body>' \
+           '<header><h1>Publisher navigation</h1></header><main><div class="stories">' \
+           '<header><hgroup><h2>From recent reports</h2></hgroup></header>' \
+           "<div class='layout'><div class='records'>#{records}</div></div></div></main></body></html>"
+
+    with_url_page('https://bulletin.example/', html) do |page|
+      before = page.evaluate('document.body.innerHTML')
+      result = FetchUtil::Extractor.new.extract(page)
+      expect(result.fetch('html')).to include('From recent reports', 'Local investigation number 6')
+      expect(result.fetch('markdown')).to include('From recent reports', 'Local investigation number 6')
+      expect(result.fetch('markdown').index('From recent reports')).to be < result.fetch('markdown').index('/story/1')
+      expect(result.fetch('markdown')).not_to include('Publisher navigation')
+      expect(page.evaluate('document.body.innerHTML')).to eq(before)
+    end
+  end
+
+  it 'recognizes a short titled article as part of an otherwise proved collection' do
+    html = '<html><body><div><header><h2>Recent reports</h2></header><div>' \
+           '<article><h3><a href="/one">Tether</a></h3><p>A complete local report.</p></article>' \
+           '<article><h3><a href="/two">Second report</a></h3><p>A second local report.</p></article>' \
+           '</div></div></body></html>'
+
+    with_url_page('https://bulletin.example/', html) do |page|
+      inject_standalone_extractor(page)
+      source = heading_context_source.sub(
+        'global.headingContextList =',
+        'global.headingContextOwned = function(node) { return listOwnedHeadingContainer(node); }; global.headingContextList ='
+      )
+      page.add_script_tag(content: source)
+      expect(page.evaluate('headingContextOwned(document.querySelector("header"))')).to be(true)
+    end
+  end
+
+  it 'rejects div headers without a following independent, safe article collection' do
+    records = (1..2).map do |number|
+      "<article><h3><a href='/proof/#{number}'>Investigation number #{number}</a></h3>" \
+        '<div>Independent material accompanies each local report.</div></article>'
+    end.join
+    cases = {
+      'precedes' => "<div><div>#{records}</div><header><h2>Preceding articles only</h2></header></div>",
+      'extra-branch' => "<div><header><h2>Unrelated site heading</h2></header><div>#{records}</div><div>Other area</div></div>",
+      'banner' => "<div><header role='banner'><h2>Site banner heading</h2></header><div>#{records}</div></div>",
+      'control' => "<div><header><h2>Control heading</h2><button aria-label='Open'></button></header><div>#{records}</div></div>",
+      'hidden' => "<div><header><h2>Hidden article heading</h2></header><div hidden>#{records}</div></div>",
+      'unsafe' => "<div><header><h2>Unsafe article heading</h2></header><div>#{records.sub("/proof/2", "javascript:alert(1)")}</div></div>",
+      'comments' => "<div class='comments'><header><h2>Discussion heading</h2></header><div>#{records}</div></div>",
+      'advert' => "<div class='advertisement'><header><h2>Advertisement heading</h2></header><div>#{records}</div></div>",
+      'navigation' => "<nav><div><header><h2>Navigation heading</h2></header><div>#{records}</div></div></nav>",
+      'nested' => "<div><header><h2>Nested article heading</h2></header><div><article>#{records}</article></div></div>",
+      'untitled' => "<div><header><h2>Empty article heading</h2></header><div>#{records.sub("Investigation number 2", "")}</div></div>",
+      'duplicate' => "<div><header><h2>Duplicate destination heading</h2></header><div>#{records.sub("/proof/2", "/proof/1")}</div></div>"
+    }
+    html = "<html><body>#{cases.map { |name, fragment| "<div id='case-#{name}'>#{fragment}</div>" }.join}</body></html>"
+
+    with_url_page('https://bulletin.example/', html) do |page|
+      inject_standalone_extractor(page)
+      source = heading_context_source.sub(
+        'global.headingContextList =',
+        'global.headingContextOwned = function(node) { return listOwnedHeadingContainer(node); }; global.headingContextList ='
+      )
+      page.add_script_tag(content: source)
+      outcomes = page.evaluate(<<~JS)
+        Array.from(document.querySelectorAll("[id^='case-']")).map(function(root) {
+          return [root.id, headingContextOwned(root.querySelector("header"))];
+        })
+      JS
+      expect(outcomes.to_h).to eq(cases.keys.to_h { |name| ["case-#{name}", false] })
+    end
+  end
 end

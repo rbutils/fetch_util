@@ -1,16 +1,18 @@
   function listOwnedHeadingContainer(node) {
     if (!homepageRootPath() || !node.parentElement) return false;
     var sectionHeader = node.matches("header") && node.parentElement.matches("section");
-    if (!sectionHeader && !node.matches("div, section")) return false;
-    if ((sectionHeader ? node.parentElement : node).closest("nav, header, footer, form, menu, [role='navigation'], [role='menu'], [role='toolbar'], [role='banner'], [role='contentinfo']")) return false;
+    var collectionHeader = node.matches("header") && node.parentElement.matches("div");
+    if (!sectionHeader && !collectionHeader && !node.matches("div, section")) return false;
+    if ((sectionHeader || collectionHeader ? node.parentElement : node).closest("nav, header, footer, form, menu, [role='navigation'], [role='menu'], [role='toolbar'], [role='banner'], [role='contentinfo']")) return false;
     if (node.matches("[role='banner'], [role='navigation'], [role='menu'], [role='toolbar']")) return false;
     var hints = [node.id, node.className].join(" ").replace(/([a-z\d])([A-Z])/g, "$1 $2");
-    if (!sectionHeader && !/(?:^|[\s_-])header(?:$|[\s_-])/i.test(hints)) return false;
+    if (!sectionHeader && !collectionHeader && !/(?:^|[\s_-])header(?:$|[\s_-])/i.test(hints)) return false;
     var headings = node.querySelectorAll("h1, h2, h3, h4, h5, h6");
     var content = node.cloneNode(true);
     if (sectionHeader) content.querySelectorAll("nav, menu, button, [role='navigation'], [role='menu'], [role='toolbar']").forEach(function(control) { control.remove(); });
     if (headings.length !== 1 || !normalizeText(headings[0].textContent) ||
         normalizeText(content.textContent) !== normalizeText(headings[0].textContent)) return false;
+    if (collectionHeader) return listOwnedArticleCollectionHeader(node, headings[0]);
 
     var destinations = new Set();
     function admit(link, text, media) {
@@ -32,6 +34,47 @@
       admit(link, text, true);
     });
     return destinations.size >= 2 || listOwnedMediaSectionHeading(node, headings[0]);
+  }
+
+  function listOwnedArticleCollectionHeader(header, heading) {
+    var owner = header.parentElement;
+    if (owner.matches("[role='main']") ||
+        owner.closest("aside, article, li, [role='complementary'], [role='search']") ||
+        listCardNodeHidden(header) || listCardNodeHidden(heading) ||
+        listNavigationNode(owner) || genericListInteractionOwner(owner) || listExplicitAdvertisementOwner(owner) ||
+        header.querySelector("a[href], nav, menu, form, input, button, select, textarea, img, picture, video, svg, [role='button'], [role='navigation'], [role='menu'], [role='toolbar']") ||
+        genericListControlText(normalizeText(heading.textContent))) return false;
+
+    var branch = header.nextElementSibling;
+    if (!branch || !branch.matches("div, section, ul, ol") || branch.nextElementSibling ||
+        listCardNodeHidden(branch) || listNavigationNode(branch) ||
+        genericListInteractionOwner(branch) || listExplicitAdvertisementOwner(branch)) return false;
+    var groups = [branch].concat(Array.from(branch.querySelectorAll("div, section, ul, ol")));
+    var chrome = "nav, header, footer, aside, form, menu, [role='navigation'], [role='menu'], [role='toolbar'], [role='banner'], [role='contentinfo'], [role='complementary']";
+    return groups.some(function(group) {
+      if (group.closest(chrome) || group.closest("article, li") || listCardNodeHidden(group) ||
+          listNavigationNode(group) || genericListInteractionOwner(group) || listExplicitAdvertisementOwner(group)) return false;
+      var records = Array.from(group.children);
+      if (records.length < 2 || !records.every(function(record) { return record.matches("article"); })) return false;
+      var destinations = new Set();
+      return records.every(function(record) {
+        if (listCardNodeHidden(record) || genericListInteractionOwner(record) || listExplicitAdvertisementOwner(record)) return false;
+        var links = Array.from(record.querySelectorAll("h1 a[href], h2 a[href], h3 a[href], h4 a[href], a[href] h1, a[href] h2, a[href] h3, a[href] h4"))
+          .map(function(node) { return node.matches("a[href]") ? node : node.closest("a[href]"); })
+          .filter(function(link, index, all) { return link && all.indexOf(link) === index; });
+        if (links.length !== 1) return false;
+        var link = links[0];
+        var title = normalizeText(link.textContent);
+        var url = materializedHttpUrl(link.getAttribute("href"));
+        if (!url || url.split("#")[0] === location.href.split("#")[0] ||
+            !title || title.length > 220 ||
+            listCardNodeHidden(link) || link.closest("article") !== record || link.closest(chrome) ||
+            genericListInteractionOwner(link) || genericListControlText(title) ||
+            looksLikeFooterLink(title, url) || !genericListCardMaterialAfter(record, link)) return false;
+        destinations.add(url);
+        return true;
+      }) && destinations.size >= 2;
+    });
   }
 
   function listOwnedMediaSectionHeading(container, heading) {
