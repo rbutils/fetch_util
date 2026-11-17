@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain independently selected short homepage links with their adjacent
+  source-owned details when the homepage lead would otherwise omit them.
+
 - Retain visible section headings within a page-wide article that owns
   independent homepage records without promoting record-local or interface text.
 

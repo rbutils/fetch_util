@@ -240,6 +240,8 @@
     });
     if (!leadRoot) return null;
     leadRoot = homepageLeadForSelectedMaterial(leadRoot, sectioned);
+    var supplemented = supplementedHomepageLead(leadRoot, sectioned);
+    if (!supplemented) leadRoot = homepageLeadWithSelectedShortRecords(leadRoot, sectioned);
 
     var title = leadRoot.hero || (metadata && metadata.title) || document.title || location.hostname;
     var markdownParts = [];
@@ -259,7 +261,6 @@
     }, contextDescriptions) : listMarkdown(leadRoot.items));
 
     var markdown = markdownParts.filter(Boolean).join("\n\n").trim();
-    var supplemented = supplementedHomepageLead(leadRoot, sectioned);
     if (supplemented) markdown = supplemented.markdown;
     if (normalizeText(markdown).length < 180) return null;
 
