@@ -142,22 +142,118 @@
     }).filter(Boolean);
   }
 
+  function listRecordLabelContext(node, root) {
+    var interfaces = "nav, header, footer, aside, menu, form, button, input, select, textarea, option, dialog, " +
+      "pre, code, kbd, samp, [aria-hidden='true' i], [inert], [role='navigation'], [role='menu'], " +
+      "[role='menubar'], [role='menuitem'], [role='toolbar'], [role='button'], [role='link'], [role='tab'], " +
+      "[role='tablist'], [role='dialog'], [role='checkbox'], [role='radio'], [role='switch'], [role='textbox'], " +
+      "[contenteditable]:not([contenteditable='false' i]), [tabindex], [aria-controls], [aria-haspopup], " +
+      "[aria-expanded], [aria-pressed], [aria-modal='true']";
+    if (!node || !root.contains(node) || node.closest(interfaces)) return false;
+    for (var current = node; current; current = current.parentElement) {
+      if (Array.from(current.attributes || []).some(function(attribute) { return /^on/i.test(attribute.name); })) return false;
+      if (current === root) return true;
+    }
+    return false;
+  }
+
+  function listUnrepresentedRecordLabels(extraction, descriptions) {
+    var items = extraction.items || [];
+    if (!items.length) return [];
+    var context = listPrimaryRecordKeys(items).recordContext;
+    var labels = [];
+    items.forEach(function(item) {
+      var source = item.sourceNode;
+      var primary = materializedHttpUrl(item.url || "");
+      if (!source || !source.matches || !source.matches("a[href]") || !primary ||
+          !extraction.root.contains(source) || listCardNodeHidden(source) ||
+          listNodeWithinClosedDisclosure(source) || !listRecordLabelContext(source, extraction.root) ||
+          listChromeAncestor(source)) return;
+      var sourceUrl = materializedHttpUrl(source.getAttribute("href"));
+      var heading = source.closest("h1, h2, h3, h4, h5, h6") ||
+        source.querySelector("h1, h2, h3, h4, h5, h6");
+      if (!sourceUrl || listCanonicalKey(sourceUrl) !== listCanonicalKey(primary) ||
+          !heading || listCardNodeHidden(heading) || !normalizeText(heading.textContent)) return;
+
+      var card = source.parentElement;
+      while (card && card !== extraction.root) {
+        if (card.matches("article, li, tr, [class*='card' i]") &&
+            !genericListPresentationCardNode(card) && !listCardNodeHidden(card) && !listChromeNode(card)) {
+          var selected = items.filter(function(other) {
+            return other.sourceNode && card.contains(other.sourceNode);
+          });
+          var headings = Array.from(card.querySelectorAll("h1, h2, h3, h4, h5, h6")).filter(function(node) {
+            return !listCardNodeHidden(node) && !listNodeWithinClosedDisclosure(node) && normalizeText(node.textContent);
+          });
+          var links = Array.from(card.querySelectorAll("a[href]")).filter(function(link) {
+            return !listCardNodeHidden(link) && !listNodeWithinClosedDisclosure(link);
+          });
+          var sameDestination = links.every(function(link) {
+            var url = materializedHttpUrl(link.getAttribute("href"));
+            return url && listCanonicalKey(url) === listCanonicalKey(primary);
+          });
+          var media = links.filter(function(link) {
+            return link !== source && !normalizeText(link.textContent) &&
+              Array.from(link.querySelectorAll("img[src]")).some(function(image) {
+                return !listCardNodeHidden(image) && !listNodeWithinClosedDisclosure(image) &&
+                  !!materializedHttpUrl(image.getAttribute("src"));
+              });
+          });
+          if (selected.length === 1 && selected[0] === item && headings.length === 1 &&
+              headings[0] === heading && sameDestination && media.length) break;
+        }
+        card = card.parentElement;
+      }
+      if (!card || card === extraction.root ||
+          item.sourceOrderedRepeatedRecord || item.sourceOrderedStructuredCard || item.sourceOrderedHeadingCard ||
+          (item.card && card.contains(item.card) && listSelectedReferenceContextOwner(item.card, context))) return;
+
+      var mediaBranches = Array.from(card.children).filter(function(branch) {
+        return !branch.contains(source) && media.some(function(link) { return branch.contains(link); });
+      });
+      mediaBranches.forEach(function(branch) {
+        Array.from(branch.querySelectorAll("div, span")).forEach(function(node) {
+          var text = normalizeText(node.textContent || "");
+          if (!text || text.length >= 20 || !/\p{L}/u.test(text) ||
+              node.children.length || node.closest("a, label, summary") ||
+              !listRecordLabelContext(node, extraction.root) ||
+              listCardNodeHidden(node) || listNodeWithinClosedDisclosure(node) ||
+              genericListControlText(text) || genericListControlMetadataText(text) ||
+              listNoiseText(text) || cookieNoticeText(text) || legalFooterText(text) ||
+              AD_LABEL_TEXT_PATTERN.test(text)) return;
+          if (descriptions.some(function(part) {
+            return (part.sourceNodes || [part.node]).some(function(owner) { return owner && owner.contains(node); });
+          }) ||
+              [item.card, item.contentCard].some(function(owner) { return owner && owner.contains(node); })) return;
+          if (labels.some(function(part) { return part.node === node; })) return;
+          var container = document.createElement("div");
+          container.textContent = text;
+          var markdown = markdownFor(container.innerHTML).trim();
+          if (markdown) labels.push({ node: node, markdown: markdown, recordLabel: true });
+        });
+      });
+    });
+    return labels;
+  }
+
   function listMarkdownWithMetadataReferences(extraction) {
     if (!extraction.renderedSections) return "";
     var descriptions = extraction.renderedDescriptions || [];
     var references = listUnrepresentedMetadataReferences(extraction, descriptions);
-    if (!references.length) return "";
-    return sectionedListMarkdownWithDescriptions(extraction.renderedSections, descriptions.concat(references));
+    var labels = listUnrepresentedRecordLabels(extraction, descriptions);
+    if (!references.length && !labels.length) return "";
+    return sectionedListMarkdownWithDescriptions(extraction.renderedSections, descriptions.concat(references, labels));
   }
 
   function listMarkdownWithInlineDescriptions(extraction) {
     var descriptions = listDescriptionParts(extraction.root, extraction.items, {
       includeInlineProse: true, preserveUnrepresentedText: true
     });
+    descriptions = descriptions.concat(listUnrepresentedRecordLabels(extraction, descriptions));
     descriptions = descriptions.concat(listUnrepresentedMetadataReferences(extraction, descriptions));
     var wrappedRecords = extraction.items.some(function(item) { return genericListWrappedAnchorCard(item.card); });
     if (!wrappedRecords && !descriptions.some(function(part) {
-      return part.metadataReference || part.publicationCredit || part.node.tagName === "DIV";
+      return part.metadataReference || part.publicationCredit || part.recordLabel || part.node.tagName === "DIV";
     })) return "";
 
     var links = Array.prototype.slice.call(extraction.root.querySelectorAll("a[href]"));
