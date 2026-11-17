@@ -65,8 +65,10 @@
       preserveReadabilityOwnedCardSelection(reader, clone, ownership, sourceClones, sourceIdentities, headingRoles);
       preserveReadabilityOwnedResources(reader, clone, sourceClones, excerptMarker, cardActions.blocks, tableContext.blocks, linkedButtonBlocks);
       var headingCards = preserveReadabilityLinkedHeadingCards(reader, clone, sourceClones);
+      var nestedHeadingMetadata = preserveReadabilityNestedHeadingMetadata(reader, clone, sourceClones);
       var article = reader.parse();
       if (!article || !article.content) return null;
+      article.content = stripReadabilityNestedHeadingMetadataMarkers(article.content, nestedHeadingMetadata);
       article.content = restoreReadabilityIndicatorTables(article.content, tableContext.indicatorSnapshots);
       article.content = restoreReadabilityLinkedHeadingCards(article.content, headingCards);
       if (normalizeText(article.textContent || "").length < 40) return null;
