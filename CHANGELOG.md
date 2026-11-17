@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain safe leading list links with their authored purpose phrases in Markdown
+  without treating standalone or interface-owned actions as resource references.
+
 - Retain independently selected short homepage links with their adjacent
   source-owned details when the homepage lead would otherwise omit them.
 
