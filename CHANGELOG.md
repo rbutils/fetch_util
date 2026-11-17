@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain visible plain-link group entries when presentation classes make their
+  individual links look like cards, without including hidden navigation.
+
 - Retain repeated unlinked publication records and their complete bodies in
   legacy table-layout list Markdown without promoting their references to records.
 

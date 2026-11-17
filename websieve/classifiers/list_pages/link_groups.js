@@ -89,8 +89,8 @@
     if (queryCollection) return queryCollection;
 
     var collection = genericListContextCard(closestGenericListCard(link));
-    if (!collection) return genericListPlainLinkGroup(link, cache);
-    if (!collection || collection === link || collection.matches("tr") || !collection.contains(link)) return null;
+    if (!collection || collection === link) return genericListPlainLinkGroup(link, cache);
+    if (collection.matches("tr") || !collection.contains(link)) return null;
     var branch = link;
     while (branch.parentElement && branch.parentElement !== collection) branch = branch.parentElement;
     var groups = Array.prototype.filter.call(collection.children, function(child) {

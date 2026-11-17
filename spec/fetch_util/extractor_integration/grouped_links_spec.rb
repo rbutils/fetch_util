@@ -155,6 +155,78 @@ RSpec.describe "FetchUtil extractor integration - grouped links" do
     end
   end
 
+  it "retains every short plain link when utility classes make the anchors look like cards" do
+    links = (0...125).map do |index|
+      "<a class='inline-flex items-center bg-card px-4' href='/category/#{index}'>C #{index}</a>"
+    end.join
+    html = "<main><h1>Browse categories</h1><div>#{links}</div></main>"
+    with_url_page("https://services.example/categories", html) do |page|
+      page.add_script_tag(content: grouped_links_source)
+      markdown = page.evaluate(<<~JAVASCRIPT)
+        (() => {
+          const api = FetchUtilGroupTest;
+          return api.render(api.flat(api.clone(document.querySelector('main'))));
+        })()
+      JAVASCRIPT
+      expect(markdown.lines.map(&:strip)).to eq(
+        (0...125).map { |index| "- [C #{index}](https://services.example/category/#{index})" }
+      )
+    end
+  end
+
+  it "preserves card-styled category links alongside article records in final output" do
+    labels = %w[Go AWS Rust Python Container]
+    categories = labels.each_with_index.map do |label, index|
+      "<a class='inline-flex items-center bg-card px-4' href='/category/#{index}'>#{label}</a>"
+    end.join
+    articles = (0...3).map do |index|
+      "<article><a href='/article/#{index}'><h3>Independent tutorial number #{index}</h3>" \
+        "<p>Complete practical explanation about the tutorial number #{index}, its use and implementation.</p></a></article>"
+    end.join
+    html = "<main><section><h1>Browse tutorials</h1><p>Explore practical tutorials on independent topics and tools.</p>" \
+      "<div>#{categories}</div></section><section><h2>Recent tutorials</h2>#{articles}</section></main>"
+    with_url_page("https://services.example/categories", html) do |page|
+      payload = extract(page)
+      %w[html markdown].each do |format|
+        output = payload.fetch(format)
+        expected = (0...labels.length).map { |index| "https://services.example/category/#{index}" } +
+                   (0...3).map { |index| "https://services.example/article/#{index}" }
+        positions = expected.map { |url| output.index(url) }
+        expect(positions).not_to include(nil)
+        expect(positions).to eq(positions.sort)
+        expected.each { |url| expect(output.scan(url).length).to eq(1) }
+      end
+    end
+  end
+
+  it "does not use card-styled navigation, hidden or unsafe peers, prose or records as plain groups" do
+    with_url_page("https://services.example/categories", "<main><div id='root'></div></main>") do |page|
+      page.add_script_tag(content: grouped_links_source)
+      results = page.evaluate(<<~JAVASCRIPT)
+        (() => {
+          const root = document.querySelector('#root');
+          const first = '<a class="bg-card" href="/music">Music</a>';
+          const second = '<a class="bg-card" href="/art">Art</a>';
+          const cases = [
+            '<nav>' + first + second + '</nav>',
+            '<div role="navigation">' + first + second + '</div>',
+            '<div>' + first + '<a class="bg-card" hidden href="/art">Art</a></div>',
+            '<div>' + first + '<a class="bg-card" href="https://user:secret@example.net/art">Art</a></div>',
+            '<div>' + first + '<a class="bg-card" href="javascript:void(0)">Art</a></div>',
+            '<div>' + first + second + '<p>Independent explanation.</p></div>',
+            '<div>' + first + '<a class="bg-card" href="/art"><h2>Art</h2><p>Own description.</p></a></div>',
+            '<div>' + first + '<a class="bg-card" href="/art"><span>Art</span><time>June 2026</time></a></div>'
+          ];
+          return cases.map(html => {
+            root.innerHTML = html;
+            return !!FetchUtilGroupTest.group(root.querySelector('a'));
+          });
+        })()
+      JAVASCRIPT
+      expect(results).to eq(Array.new(8, false))
+    end
+  end
+
   it "does not use semantic navigation or independently described records as plain-link groups" do
     with_url_page("https://services.example/", "<html><body><div id='root'></div></body></html>") do |page|
       page.add_script_tag(content: grouped_links_source)
