@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain visible repeated text fields independently owned by a homepage heading,
+  preserving row order without including hidden or interactive material.
+
 - Retain visible, independently owned homepage article records, including their
   source-ordered details and repeated destinations, without admitting interface controls.
 

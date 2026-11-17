@@ -226,14 +226,15 @@
         if (!text || context.node.closest("a[href], pre, code, kbd, samp, blockquote") ||
             visible.querySelector("a[href], button, input, select, textarea, form, nav, details")) return null;
         var headingMarkdown = markdownFor(visible.outerHTML).trim();
-        return headingMarkdown ? { node: context.node, markdown: headingMarkdown } : null;
+        return headingMarkdown ? [{ node: context.node, markdown: headingMarkdown }]
+          .concat(homepageLeadRepeatedTextRows(context.node, itemCards)) : null;
       } else {
         var words = text.split(/\s+/).filter(Boolean).length;
         if (text.length < 30 || text.length > 2000 || words < 4) return null;
         if (listNoiseText(text) || cookieNoticeText(text) || legalFooterText(text) || weatherModuleText(text)) return null;
       }
       return { node: context.node, markdown: text };
-    }).filter(Boolean);
+    }).filter(Boolean).flat();
     var substantialParagraphs = 0;
     var paragraphChars = 0;
     descriptions.forEach(function(description) {
