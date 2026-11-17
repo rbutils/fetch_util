@@ -241,8 +241,9 @@
     var descriptions = extraction.renderedDescriptions || [];
     var references = listUnrepresentedMetadataReferences(extraction, descriptions);
     var labels = listUnrepresentedRecordLabels(extraction, descriptions);
-    if (!references.length && !labels.length) return "";
-    return sectionedListMarkdownWithDescriptions(extraction.renderedSections, descriptions.concat(references, labels));
+    var metrics = listHomepageMetricGroupParts(extraction, descriptions);
+    if (!references.length && !labels.length && !metrics.length) return "";
+    return sectionedListMarkdownWithDescriptions(extraction.renderedSections, descriptions.concat(references, labels, metrics));
   }
 
   function listMarkdownWithInlineDescriptions(extraction) {
@@ -251,9 +252,10 @@
     });
     descriptions = descriptions.concat(listUnrepresentedRecordLabels(extraction, descriptions));
     descriptions = descriptions.concat(listUnrepresentedMetadataReferences(extraction, descriptions));
+    descriptions = descriptions.concat(listHomepageMetricGroupParts(extraction, descriptions));
     var wrappedRecords = extraction.items.some(function(item) { return genericListWrappedAnchorCard(item.card); });
     if (!wrappedRecords && !descriptions.some(function(part) {
-      return part.metadataReference || part.publicationCredit || part.recordLabel || part.node.tagName === "DIV";
+      return part.metadataReference || part.publicationCredit || part.recordLabel || part.homepageMetricGroup || part.node.tagName === "DIV";
     })) return "";
 
     var links = Array.prototype.slice.call(extraction.root.querySelectorAll("a[href]"));
