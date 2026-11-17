@@ -1,3 +1,34 @@
+  function homepageLeadCollectionArticle(node, items) {
+    if (node.tagName !== "ARTICLE" || !node.parentElement) return false;
+    var owner = node.parentElement.closest("main, [role='main' i]");
+    if (!owner || !owner.contains(node) || node.parentElement.closest("article")) return false;
+    if (node.closest("header, nav, footer, aside, form, dialog, [role~='navigation' i], [role~='complementary' i]")) return false;
+
+    var cards = new Set();
+    items.forEach(function(item) {
+      var card = item.card;
+      var source = item.sourceNode;
+      if (!card || card === node || !node.contains(card) || !source || source.tagName !== "A" ||
+          !source.hasAttribute("href") || !card.contains(source) ||
+          elementSubtreeHidden(card) || elementSubtreeHidden(source) ||
+          listNodeWithinClosedDisclosure(card) || listNodeWithinClosedDisclosure(source)) return;
+      for (var current = source; current; current = current.parentElement) {
+        if (homepageLeadInterfaceOwner(current) || homepageLeadUnavailableOwner(current)) return;
+        if (current === node) break;
+      }
+      if (materializedHttpUrl(source.getAttribute("href") || "")) cards.add(card);
+    });
+    var independent = Array.from(cards).filter(function(card) {
+      var parent = card.parentElement;
+      while (parent && parent !== node) {
+        if (cards.has(parent)) return false;
+        parent = parent.parentElement;
+      }
+      return true;
+    });
+    return independent.length >= 2;
+  }
+
   function homepageLeadRepeatedTextRows(heading, itemCards) {
     if (!heading || !heading.parentElement) return [];
     var siblings = Array.from(heading.parentElement.children);

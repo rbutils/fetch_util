@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain visible section headings within a page-wide article that owns
+  independent homepage records without promoting record-local or interface text.
+
 - Retain visible homepage article records whose heading and other local links
   share a destination, preserving their source order and independent occurrences.
 

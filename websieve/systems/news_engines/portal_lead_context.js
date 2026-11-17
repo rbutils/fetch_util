@@ -156,7 +156,10 @@
         listNodeWithinClosedDisclosure(node);
       var unavailable = state.unavailable || homepageLeadUnavailableOwner(node);
       var interfaceOwned = state.interfaceOwned || homepageLeadInterfaceOwner(node);
-      var recordOwned = state.recordOwned || homepageLeadRecordOwner(node, itemCards);
+      var recordOwned = state.recordOwned || (
+        homepageLeadRecordOwner(node, itemCards) &&
+        (itemCards.has(node) || !homepageLeadCollectionArticle(node, leadRoot.items))
+      );
       var control = homepageLeadButton(node);
       var interactive = homepageLeadInteractiveNode(node);
 
