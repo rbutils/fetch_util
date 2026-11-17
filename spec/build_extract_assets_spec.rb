@@ -1462,6 +1462,8 @@ RSpec.describe "extract asset bundle" do
       ], "classifiers/list_pages/context.js"],
       ["classifiers/list_pages/card_ownership.js", %w[
         extractors/lists/generic/sections/editorial_asides.js
+        extractors/lists/generic/sections/homepage_information_asides.js
+        extractors/lists/generic/sections/homepage_featured_resources.js
         classifiers/list_pages/chrome/informational_groups.js
         classifiers/list_pages/chrome/image_collections.js
       ], "classifiers/list_pages/chrome.js"],
@@ -1479,6 +1481,7 @@ RSpec.describe "extract asset bundle" do
         markdown/lists/list_metadata.js
         markdown/lists/list_media_context.js
         markdown/lists/list_supplemental.js
+        markdown/lists/legacy_table_records.js
         markdown/lists/lists.js
       ], "markdown/inventory.js"],
       ["core/docs_cleanup/engines.js", %w[
@@ -1587,6 +1590,7 @@ RSpec.describe "extract asset bundle" do
         extractors/article/readability/cards/selection.js
         extractors/article/readability/cards/linked_heading_snapshots.js
         extractors/article/readability/cards/linked_headings.js
+        extractors/article/readability/cards/nested_heading_metadata.js
         extractors/article/readability/readability.js
         extractors/article/readability/attribution/header_byline.js
         extractors/article/coverage/hidden_substantive_main.js
@@ -1608,6 +1612,7 @@ RSpec.describe "extract asset bundle" do
         extractors/lists/description_lists.js
         extractors/lists/description/leads.js
         extractors/lists/description/rich_prose.js
+        extractors/lists/description/homepage_information.js
       ], "extractors/lists/description_parts.js"],
       ["extractors/lists/description_parts.js", %w[
         extractors/lists/generic/records/flat_extraction.js

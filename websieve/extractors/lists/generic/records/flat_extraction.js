@@ -2,20 +2,34 @@
     return elementSubtreeHidden(node);
   }
 
-  function visibleListClone(node, preservedRoots, elementMap) {
+  function visibleListClone(node, preservedRoots, elementMap, portalRoot) {
     if (!node || listElementHidden(node)) return document.createElement("div");
     var clone = safeDeepClone(node, document);
     if (node.matches && node.matches("table")) tableIndexAnnotateClone(node, clone);
     var eventSources = listImageCollectionEventSources(node);
     var informationAsides = !!(node.querySelector && node.querySelector("aside")) && homepageRootPath();
+    var featuredAsides = informationAsides && portalRoot;
     var mapElements = !!elementMap || eventSources.length > 0 || !!informationAsides;
     var sourceToVisible = mapElements ? new Map() : null;
     var visibleToCleaned = mapElements ? new Map() : null;
     pruneHiddenClone(node, clone, preservedRoots, null, false, sourceToVisible);
+    var visibleToSource = featuredAsides ? new Map() : null;
+    if (visibleToSource) sourceToVisible.forEach(function(visible, source) {
+      visibleToSource.set(visible, source);
+    });
     if (informationAsides) preserveHomepageInformationAsides(node, clone, sourceToVisible);
     unwrapListOwnedHeaders(clone);
     preserveHomepageListAsides(clone);
+    var featuredResources = [];
+    if (featuredAsides) {
+      featuredResources = preserveHomepageFeaturedResources(node, clone, sourceToVisible, visibleToSource);
+    }
     var cleaned = cleanDisposableClone(clone, "[data-fetchutil-editorial-aside], [data-fetchutil-homepage-information]", visibleToCleaned);
+    featuredResources.forEach(function(entry) {
+      entry.placeholder = visibleToCleaned.get(entry.placeholder);
+      entry.fields = entry.fields.map(function(field) { return visibleToCleaned.get(field); });
+    });
+    if (elementMap && featuredResources.length) elementMap.featuredResources = featuredResources;
     if (eventSources.length) preserveListImageCollectionEvents(eventSources, sourceToVisible, visibleToCleaned, cleaned);
     if (elementMap) {
       sourceToVisible.forEach(function(visibleNode, sourceNode) {

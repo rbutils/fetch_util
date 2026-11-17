@@ -10,11 +10,12 @@
     var tableContext = listSourceTableContext(cloneSource);
     var elementMap = repeatedCollection || options.institutionalCaseIndex || options.materialResultsOwner ||
       options.portalRoot || tableContext ? new Map() : null;
-    var clonedSourceRoot = visibleListClone(cloneSource, options.preservedRoots, elementMap);
+    var clonedSourceRoot = visibleListClone(cloneSource, options.preservedRoots, elementMap, options.portalRoot);
     var clonedPrimaryMain = elementMap && primaryMainSourceNode && elementMap.get(primaryMainSourceNode);
     var clonedCollectionOwner = elementMap && collectionOwnerSourceNode && elementMap.get(collectionOwnerSourceNode);
     var clonedRenderOwner = elementMap && renderOwnerSourceNode && elementMap.get(renderOwnerSourceNode);
     var clonedCandidate = elementMap && node !== document.body && node !== primaryMainSourceNode && elementMap.get(node);
+    var featuredResources = elementMap && reserveHomepageFeaturedResources(clonedSourceRoot, elementMap.featuredResources);
     var candidateMapped = node === document.body || node === primaryMainSourceNode ||
       (clonedCandidate && clonedSourceRoot.contains(clonedCandidate));
     var candidateSourceOwned = node === document.body || node === primaryMainSourceNode ||
@@ -151,6 +152,7 @@
 
       return {
         sourceNode: node,
+        featuredResources: featuredResources,
         sourceClones: elementMap,
         sourceOwnedTableContext: tableContext && { proof: tableContext, mapping: elementMap },
         root: root,
@@ -206,6 +208,7 @@
 
     return {
       sourceNode: node,
+      featuredResources: featuredResources,
       sourceClones: elementMap,
       sourceOwnedTableContext: tableContext && { proof: tableContext, mapping: elementMap },
       root: root,

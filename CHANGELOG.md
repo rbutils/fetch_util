@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain independently corroborated featured homepage resources without retaining
+  surrounding navigation, advertising, or purchase controls.
+
 - Retain visible repeated text fields independently owned by a homepage heading,
   preserving row order without including hidden or interactive material.
 

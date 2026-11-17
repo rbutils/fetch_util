@@ -1,11 +1,4 @@
-  function listContent(metadata, options) {
-    options = options || {};
-    var pageTitles = [metadata.title, document.title];
-    var best = bestListExtraction(metadata, pageTitles, options);
-    sourceOwnedRecordMediaForItems(options.repeatedRecordCollection, best);
-    var rankedMarkdown = best.markdown;
-    var rankedItems = best.items;
-    if (!best.sectionCount) best.items = listItemsWithLegacyTableRecords(best.root, best.items);
+  function renderSelectedListContent(best) {
     if (!best.sectionCount) {
       var descriptions = listDescriptionParts(best.root, best.items, {
         preserveUnrepresentedText: true,
@@ -27,6 +20,26 @@
     applyListSourceTableContext(best);
     preserveListBodyImageMarkdown(best);
     applyListFooterDataMarkdown(best);
+  }
+
+  function listContent(metadata, options) {
+    options = options || {};
+    var pageTitles = [metadata.title, document.title];
+    var best = bestListExtraction(metadata, pageTitles, options);
+    sourceOwnedRecordMediaForItems(options.repeatedRecordCollection, best);
+    var rankedMarkdown = best.markdown;
+    var rankedItems = best.items;
+    if (!best.sectionCount) best.items = listItemsWithLegacyTableRecords(best.root, best.items);
+    var originalRendering = {
+      markdown: best.markdown,
+      descText: best.descText,
+      renderedSections: best.renderedSections,
+      renderedDescriptions: best.renderedDescriptions,
+      sectionMarkdownWithDescription: best.sectionMarkdownWithDescription,
+      sourceTableMarkdown: best.sourceTableMarkdown,
+      sourceBodyMarkdown: best.sourceBodyMarkdown
+    };
+    renderSelectedListContent(best);
     var namedHeadingCount = Array.prototype.filter.call(best.root.querySelectorAll("h2, h3, h4"), function(heading) {
       return !heading.closest("article, li, [class*='card' i], [class*='item' i], [data-fetchutil-homepage-information]");
     }).length;
@@ -44,6 +57,29 @@
       namedSectionCount: portalSectionCount,
       canonicalCardCount: portalEvidenceItemCount
     } : null;
+    if (portalEvidence && best.featuredResources && best.featuredResources.length) {
+      var sectionRenderingProven = !best.sectionCount ||
+        (originalRendering.renderedSections && originalRendering.renderedDescriptions &&
+         sectionedListMarkdownWithDescriptions(originalRendering.renderedSections, originalRendering.renderedDescriptions) ===
+           originalRendering.sectionMarkdownWithDescription);
+      var mappedTableContext = listMappedTableContext(best.sourceOwnedTableContext, best.root);
+      if (sectionRenderingProven && !mappedTableContext) {
+        var featured = restoreHomepageFeaturedResources(best.root, best.featuredResources);
+        if (featured.length) {
+          Object.assign(best, originalRendering);
+          if (best.sectionCount) {
+            var featuredParts = featured.map(function(node) {
+              return { node: node, markdown: markdownFor(node.innerHTML).trim() };
+            }).filter(function(part) { return part.markdown; });
+            best.renderedDescriptions = best.renderedDescriptions.concat(featuredParts);
+            best.sectionMarkdownWithDescription =
+              sectionedListMarkdownWithDescriptions(best.renderedSections, best.renderedDescriptions);
+          }
+          renderSelectedListContent(best);
+        }
+      }
+    }
+    discardHomepageFeaturedResourceMarkers(best.featuredResources);
     var excerpt = portalEvidence && metadata.declaredDescription || (best.items[0] ? best.items[0].text : metadata.excerpt);
     appendListFooterContactInformation(best, options.repeatedRecordCollection);
 
