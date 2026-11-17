@@ -23,6 +23,9 @@
     var featuredResources = [];
     if (featuredAsides) {
       featuredResources = preserveHomepageFeaturedResources(node, clone, sourceToVisible, visibleToSource);
+      featuredResources = featuredResources.concat(
+        preserveHomepageLinkedImageCollections(node, clone, sourceToVisible, visibleToSource)
+      );
     }
     var cleaned = cleanDisposableClone(clone, "[data-fetchutil-editorial-aside], [data-fetchutil-homepage-information]", visibleToCleaned);
     featuredResources.forEach(function(entry) {
