@@ -802,6 +802,7 @@ RSpec.describe "extract asset bundle" do
       manifest,
       "systems/news_engines/portal_lead_records.js",
       "systems/news_engines/portal_lead_context.js",
+      "systems/news_engines/portal_record_material.js",
       "systems/news_engines/generic_portal_homepages.js",
       "boot/api/extract.js",
       "boot/api/deliver.js"
@@ -820,13 +821,16 @@ RSpec.describe "extract asset bundle" do
     extract_api = sources.fetch("boot/api/extract.js")
     portal_leads = sources.fetch("systems/news_engines/portal_lead_records.js")
     portal_context = sources.fetch("systems/news_engines/portal_lead_context.js")
+    portal_material = sources.fetch("systems/news_engines/portal_record_material.js")
     generic_portal = sources.fetch("systems/news_engines/generic_portal_homepages.js")
     expect(pipeline).not_to include("function mwananchiPrePageTextCleanup")
     expect(extract_api).not_to include("mwananchiPrePageTextCleanup")
     expect(portal_leads).to include("function leadTitle", "function preserveHomepageLeadTitleMedia")
     expect(portal_context).to include("function homepageLeadContextDescriptions")
+    expect(portal_material).to include("function homepageLeadAncestorDescription")
     expect(portal_leads).not_to include("function homepageLeadContextDescriptions")
-    expect(generic_portal).not_to include("function leadTitle", "function preserveHomepageLeadTitleMedia")
+    expect(generic_portal).not_to include("function leadTitle", "function preserveHomepageLeadTitleMedia",
+                                          "function homepageLeadAncestorDescription")
     expect(generic_portal.index("function genericHomepageLeadRoot")).to be < generic_portal.index("function genericPortalHomepageContent")
     expect(pipeline).to include("genericPortalHomepageContent(metadata)")
     expect(extract_api).to include("ownedPageContent(metadata, pageText)")
