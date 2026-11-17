@@ -145,14 +145,20 @@
     var unselectedRecords = options && options.preserveUnselectedRecordMaterial ?
       listUnselectedArticleDescriptions(root, items) : { parts: [], covered: new WeakSet() };
     var outerArticles = listOuterArticleDescriptions(root, items);
-    var figureParts = listDescriptionFigureParts(root, items).filter(function(part) {
+    var informationParts = listHomepageInformationParts(root, items, options && options.includeHomepageInformation === false).filter(function(part) {
       return !outerArticles.covered.has(part.node) && !unselectedRecords.covered.has(part.node);
+    });
+    var renderedInformationParts = options && options.includeHomepageInformation === false ? [] : informationParts;
+    var figureParts = listDescriptionFigureParts(root, items).filter(function(part) {
+      return !outerArticles.covered.has(part.node) && !unselectedRecords.covered.has(part.node) &&
+        !informationParts.some(function(information) { return information.node.contains(part.node); });
     });
     var listParts = options && options.includeNarrativeLists === false ? [] : listDescriptionListParts(root, items).filter(function(part) {
       return !outerArticles.covered.has(part.node) && !unselectedRecords.covered.has(part.node) &&
+        !informationParts.some(function(information) { return information.node.contains(part.node); }) &&
         !figureParts.some(function(figure) { return figure.node.contains(part.node); });
     });
-    var descParts = unselectedRecords.parts.concat(outerArticles.parts, figureParts, listParts);
+    var descParts = unselectedRecords.parts.concat(outerArticles.parts, renderedInformationParts, figureParts, listParts);
     var hasItems = items && items.length > 0;
     var includeInlineProse = hasItems && options && options.includeInlineProse;
     var primaryUrls = new Set((items || []).map(function(item) {
@@ -177,6 +183,7 @@
       if (listLegacyTableRecordOwns(items, el)) return;
       if (listCardNodeHidden(el) || listNodeWithinClosedDisclosure(el)) return;
       if (outerArticles.covered.has(el) || unselectedRecords.covered.has(el)) return;
+      if (informationParts.some(function(part) { return part.node.contains(el); })) return;
       if (figureParts.concat(listParts).some(function(part) { return part.node.contains(el); })) return;
       if (sourceOwnedResultCountNodes && sourceOwnedResultCountNodes.has(el)) {
         var resultCountMarkdown = markdownFor(el.outerHTML).trim();
@@ -246,10 +253,11 @@
       }
     });
     var imageParts = listDescriptionImageParts(root, items, figureParts.concat(listParts)).filter(function(part) {
-      return !outerArticles.covered.has(part.node) && !unselectedRecords.covered.has(part.node);
+      return !outerArticles.covered.has(part.node) && !unselectedRecords.covered.has(part.node) &&
+        !informationParts.some(function(information) { return information.node.contains(part.node); });
     });
     var creditParts = listPublicationCreditDescriptionParts(root, items, descParts);
-    if (imageParts.length || creditParts.length || outerArticles.parts.length || unselectedRecords.parts.length || listParts.length) {
+    if (imageParts.length || creditParts.length || outerArticles.parts.length || unselectedRecords.parts.length || listParts.length || renderedInformationParts.length) {
       descParts = descParts.concat(imageParts, creditParts).sort(function(left, right) {
         var position = left.node.compareDocumentPosition(right.node);
         return position & 4 ? -1 : position & 2 ? 1 : 0;
@@ -261,7 +269,8 @@
   function listDescriptionMarkdown(root, items, options) {
     // Typed blocks belong to structured serialization, not prose/scoring evidence.
     var proseOptions = Object.assign({}, options, {
-      includeNarrativeLists: false, includeOwnedShortLeads: false, includeRichProse: false
+      includeNarrativeLists: false, includeOwnedShortLeads: false, includeRichProse: false,
+      includeHomepageInformation: false
     });
     return listDescriptionParts(root, items, proseOptions).map(function(part) {
       return part.markdown;

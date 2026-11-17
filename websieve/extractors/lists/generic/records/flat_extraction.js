@@ -7,13 +7,15 @@
     var clone = safeDeepClone(node, document);
     if (node.matches && node.matches("table")) tableIndexAnnotateClone(node, clone);
     var eventSources = listImageCollectionEventSources(node);
-    var mapElements = !!elementMap || eventSources.length > 0;
+    var informationAsides = !!(node.querySelector && node.querySelector("aside")) && homepageRootPath();
+    var mapElements = !!elementMap || eventSources.length > 0 || !!informationAsides;
     var sourceToVisible = mapElements ? new Map() : null;
     var visibleToCleaned = mapElements ? new Map() : null;
     pruneHiddenClone(node, clone, preservedRoots, null, false, sourceToVisible);
+    if (informationAsides) preserveHomepageInformationAsides(node, clone, sourceToVisible);
     unwrapListOwnedHeaders(clone);
     preserveHomepageListAsides(clone);
-    var cleaned = cleanDisposableClone(clone, "[data-fetchutil-editorial-aside]", visibleToCleaned);
+    var cleaned = cleanDisposableClone(clone, "[data-fetchutil-editorial-aside], [data-fetchutil-homepage-information]", visibleToCleaned);
     if (eventSources.length) preserveListImageCollectionEvents(eventSources, sourceToVisible, visibleToCleaned, cleaned);
     if (elementMap) {
       sourceToVisible.forEach(function(visibleNode, sourceNode) {

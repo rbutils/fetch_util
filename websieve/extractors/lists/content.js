@@ -28,7 +28,7 @@
     preserveListBodyImageMarkdown(best);
     applyListFooterDataMarkdown(best);
     var namedHeadingCount = Array.prototype.filter.call(best.root.querySelectorAll("h2, h3, h4"), function(heading) {
-      return !heading.closest("article, li, [class*='card' i], [class*='item' i]");
+      return !heading.closest("article, li, [class*='card' i], [class*='item' i], [data-fetchutil-homepage-information]");
     }).length;
     var rootContext = normalizeText([location.pathname, document.title, metadata.title].join(" "));
     var docsRoot = /\b(?:docs?|documentation|api|library|libraries|reference|class|module|namespace|package)\b/i.test(rootContext);
