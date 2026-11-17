@@ -136,7 +136,7 @@
       root.querySelectorAll("a[href]").forEach(function(link) {
         var href = link.getAttribute("href") || "";
         var url = materializedHttpUrl(href);
-        var physicalArticle = homepageLeadPhysicalArticle(link);
+        var physicalArticle = homepageLeadPhysicalArticle(link) || homepageLeadLinkedArticle(link);
         if (physicalArticle && rejectedHomepageLeadText(physicalArticle.title, href)) physicalArticle = null;
         var title = leadTitle(link);
         if (physicalArticle) title = physicalArticle.title;

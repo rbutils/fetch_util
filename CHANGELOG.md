@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain visible homepage article records whose heading and other local links
+  share a destination, preserving their source order and independent occurrences.
+
 - Retain visible headings inside disclosure buttons while keeping closed answers
   and unrelated interface controls out of the extracted content.
 

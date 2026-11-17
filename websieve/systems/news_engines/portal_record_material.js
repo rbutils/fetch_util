@@ -70,6 +70,50 @@
     return { card: card, title: title };
   }
 
+  function homepageLeadLinkedArticle(link) {
+    var card = link && link.closest("article");
+    var interfaceSelector = "nav, header, footer, aside, form, button, dialog, " +
+      "[role~='navigation'], [role~='complementary'], [role~='toolbar'], [role~='menu'], " +
+      "[role~='menubar'], [role~='menuitem'], [role~='button'], [role~='dialog']";
+    if (!card || !card.parentElement || card.closest(interfaceSelector) || link.closest(interfaceSelector) ||
+        elementSubtreeHidden(card) || elementSubtreeHidden(link) ||
+        listNodeWithinClosedDisclosure(card) || listNodeWithinClosedDisclosure(link)) return null;
+    var visible = function(node) {
+      return !elementSubtreeHidden(node) && !listNodeWithinClosedDisclosure(node);
+    };
+    if (Array.from(card.querySelectorAll("article")).some(visible)) return null;
+
+    var parentArticle = card.parentElement.closest("article");
+    if (parentArticle && !Array.from(parentArticle.querySelectorAll("article")).some(function(peer) {
+      if (peer === card || peer.parentElement.closest("article") !== parentArticle ||
+          !visible(peer) || peer.closest(interfaceSelector)) return false;
+      var peerTitle = Array.from(peer.querySelectorAll("h1, h2, h3, h4, h5, h6")).some(function(heading) {
+        return visible(heading) && !heading.closest(interfaceSelector);
+      });
+      var peerLink = Array.from(peer.querySelectorAll("a[href]")).some(function(candidate) {
+        return visible(candidate) && !candidate.closest(interfaceSelector) &&
+          !!materializedHttpUrl(candidate.getAttribute("href") || "");
+      });
+      return peerTitle && peerLink;
+    })) return null;
+
+    var headings = Array.from(card.querySelectorAll("h1, h2, h3, h4, h5, h6")).filter(visible);
+    if (headings.length !== 1 || headings[0].closest(interfaceSelector + ", pre, code, kbd, samp, blockquote")) return null;
+    var headingLinks = Array.from(headings[0].querySelectorAll("a[href]")).filter(visible);
+    var enclosingLink = headings[0].closest("a[href]");
+    if (enclosingLink && visible(enclosingLink)) headingLinks.push(enclosingLink);
+    if (headingLinks.length !== 1 || !card.contains(headingLinks[0])) return null;
+    var title = normalizeText(visibilityPrunedClone(headings[0], document).textContent || "");
+    var links = Array.from(card.querySelectorAll("a[href]")).filter(visible);
+    var url = materializedHttpUrl(link.getAttribute("href") || "");
+    if (!title || !url || links.length < 2 || links.indexOf(link) === -1 ||
+        links.indexOf(headingLinks[0]) === -1 || links.some(function(candidate) {
+          return candidate.closest(interfaceSelector + ", pre, code, kbd, samp, blockquote") ||
+            materializedHttpUrl(candidate.getAttribute("href") || "") !== url;
+        })) return null;
+    return { card: card, title: title };
+  }
+
   function homepageLeadOwnsUnlinkedArticleHeading(item) {
     var card = item.card;
     var link = item.sourceNode;
