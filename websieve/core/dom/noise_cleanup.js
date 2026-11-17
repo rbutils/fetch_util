@@ -278,6 +278,7 @@
         var words = navigationWordCount(text);
         if (!words || (links / words) <= 0.5) return;
         if (authoredReferenceIndex(el)) return;
+        if (linkedImageCardGroup(el)) return;
         var group = genericListLinkGroup(el.querySelector("a[href]"));
         if (group && el.contains(group.card)) return;
         el.remove();

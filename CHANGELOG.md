@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain heading-owned linked image cards in article sections when short
+  link-density cleanup would otherwise remove their independent occurrences.
+
 - Retain safe leading list links with their authored purpose phrases in Markdown
   without treating standalone or interface-owned actions as resource references.
 
