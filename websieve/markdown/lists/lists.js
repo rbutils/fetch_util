@@ -253,6 +253,11 @@ var listMarkdown = function(items, primaryUrls, primaryRecordKeys) {
   primaryRecordKeys = primaryRecordKeys || listPrimaryRecordKeys(items);
   var readTableHeaders = tableIndexHeaderReader();
   return items.map(function(item) {
+    if (item.sourceOrderedHomepageArticle) {
+      return "\n\n" + sourceOrderedRepeatedRecordMarkdown(Object.assign({}, item, {
+        card: item.sourceOrderedHomepageArticle
+      })) + "\n\n";
+    }
     if (item.sourceOrderedLegacyTableRecord) {
       return "\n\n" + legacyListTableRecordMarkdown(item.sourceOrderedLegacyTableRecord) + "\n\n";
     }

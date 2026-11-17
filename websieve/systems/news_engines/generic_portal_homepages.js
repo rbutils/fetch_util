@@ -136,20 +136,24 @@
       root.querySelectorAll("a[href]").forEach(function(link) {
         var href = link.getAttribute("href") || "";
         var url = materializedHttpUrl(href);
+        var physicalArticle = homepageLeadPhysicalArticle(link);
+        if (physicalArticle && rejectedHomepageLeadText(physicalArticle.title, href)) physicalArticle = null;
         var title = leadTitle(link);
+        if (physicalArticle) title = physicalArticle.title;
         var canonicalUrl = url ? homepageCanonicalUrl(url) : "unlinked:" + title.toLowerCase() + "|href:" + href;
         if (!title) return;
         var headingRecord = { text: title, url: url, card: link, sourceNode: link };
         applyLinkedHeadingRecordIdentity(headingRecord);
-        var physicalRecord = headingRecord.sourceOrderedHeadingCard ? link : null;
+        var physicalRecord = physicalArticle ? physicalArticle.card : headingRecord.sourceOrderedHeadingCard ? link : null;
         if (physicalRecord ? physicalRecords.has(physicalRecord) : seen[canonicalUrl]) return;
 
         var container = link.closest("article, section, li, [class*='card'], [class*='tile'], [class*='item'], [class*='listing'], [class*='result'], [class*='destination'], [class*='route'], [class*='story']") || link.parentElement;
         var cardRoot = homepageCardRoot(link);
         if (cardRoot && cardRoot !== container && cardRoot.contains(link)) container = cardRoot;
+        if (physicalArticle) container = physicalArticle.card;
         if (options.narrativeRoutes && linkedNarrativeActionCard(container)) return;
         if (cardRoot && cardRoot.querySelector("article h1 a[href], article h2 a[href], article h3 a[href], article h4 a[href]") && !cardRoot.querySelector("h1 a[href], h2 a[href], h3 a[href], h4 a[href]").contains(link)) return;
-        var recordRoot = leadDetailRoot(link, container, title);
+        var recordRoot = physicalArticle ? physicalArticle.card : leadDetailRoot(link, container, title);
         var supplementalSourceClones = new WeakMap();
         var detailRoot = visibilityPrunedClone(recordRoot, document, supplementalSourceClones);
         var titleMediaMarkdown = "";
@@ -185,6 +189,17 @@
         };
         addCardContext(item, recordRoot);
         applyLinkedHeadingRecordIdentity(item);
+        if (physicalArticle) {
+          var visibleArticle = visibilityPrunedClone(recordRoot, document);
+          pruneClosedContentDisclosures(visibleArticle);
+          visibleArticle.querySelectorAll("nav, header, footer, aside, form, button, dialog, " +
+            "[role~='navigation'], [role~='complementary'], [role~='toolbar'], [role~='menu'], " +
+            "[role~='menubar'], [role~='menuitem'], [role~='button'], [role~='dialog']").forEach(function(control) {
+            control.remove();
+          });
+          item.sourceOrderedHomepageArticle = visibleArticle;
+          item.orderNode = recordRoot;
+        }
         if (physicalRecord) physicalRecords.add(physicalRecord);
         if (titleMediaMarkdown) item.image = titleMediaMarkdown;
         items.push(item);

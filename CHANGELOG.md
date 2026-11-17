@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain visible, independently owned homepage article records, including their
+  source-ordered details and repeated destinations, without admitting interface controls.
+
 - Retain safe, independently described list-resource links whose labels resemble
   interface actions, while continuing to remove actual controls.
 

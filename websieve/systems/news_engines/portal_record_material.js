@@ -1,3 +1,26 @@
+  function homepageLeadPhysicalArticle(link) {
+    var card = link && link.closest("article");
+    var interfaceSelector = "nav, header, footer, aside, form, button, dialog, " +
+      "[role~='navigation'], [role~='complementary'], [role~='toolbar'], [role~='menu'], " +
+      "[role~='menubar'], [role~='menuitem'], [role~='button'], [role~='dialog']";
+    if (!card || !card.parentElement || card.parentElement.closest("article") ||
+        card.closest(interfaceSelector) || link.closest(interfaceSelector) ||
+        elementSubtreeHidden(card) || elementSubtreeHidden(link) ||
+        listNodeWithinClosedDisclosure(card) || listNodeWithinClosedDisclosure(link)) return null;
+    var visible = function(node) {
+      return !elementSubtreeHidden(node) && !listNodeWithinClosedDisclosure(node);
+    };
+    if (Array.from(card.querySelectorAll("article")).some(visible)) return null;
+    var headings = Array.from(card.querySelectorAll("h1, h2, h3, h4, h5, h6")).filter(visible);
+    if (headings.length !== 1 || headings[0].closest(interfaceSelector + ", pre, code, kbd, samp, blockquote") ||
+        headings[0].closest("a[href]") || headings[0].querySelector("a[href]")) return null;
+    var title = normalizeText(visibilityPrunedClone(headings[0], document).textContent || "");
+    var links = Array.from(card.querySelectorAll("a[href]")).filter(visible);
+    var url = materializedHttpUrl(link.getAttribute("href") || "");
+    if (!title || !url || links.length !== 1 || links[0] !== link) return null;
+    return { card: card, title: title };
+  }
+
   function homepageLeadOwnsUnlinkedArticleHeading(item) {
     var card = item.card;
     var link = item.sourceNode;
