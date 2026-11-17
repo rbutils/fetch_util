@@ -49,6 +49,7 @@
       var cardActions = prepareReadabilityOwnedCardActions(clone, sourceClones, excerptMarker);
       var headingRoles = readabilityRetainedHeadingRoleSnapshots(clone, sourceClones, sourceIdentities);
       var linkedButtonBlocks = preserveLinkedResourceButtons(clone, sourceClones);
+      preserveReadabilityDisclosureHeadings(clone, sourceClones);
       var reader = new Readability(clone);
       var checkByline = reader._checkByline;
       var bylineSource = inferredBylineSourceResolver(sourceClones, sourceIdentities, excerptMarker);
@@ -134,6 +135,26 @@
       // Fall through to the shared article/list heuristics instead of aborting.
       return null;
     }
+  }
+
+  function preserveReadabilityDisclosureHeadings(root, sourceClones) {
+    sourceClones.forEach(function(clone, source) {
+      if (!source || source.localName !== "button" || !clone || clone.localName !== "button" || !root.contains(clone)) return;
+      var sourceHeading = source.parentElement && source.parentElement.closest("h1, h2, h3, h4, h5, h6");
+      var clonedHeading = sourceHeading && sourceClones.get(sourceHeading);
+      if (!clonedHeading || !clonedHeading.contains(clone) || !root.contains(clonedHeading)) return;
+      if (!source.closest("article, main, [role='main'], [itemprop~='articleBody' i]") ||
+          source.closest("[inert], [aria-hidden='true'], pre, code, kbd, samp") ||
+          linkedButtonInsideClosedBody(source) || elementVisuallyHidden(source)) return;
+      if (source.querySelector("a, button, input, select, textarea, [contenteditable='true']")) return;
+      var text = normalizeText(source.innerText || source.textContent || "");
+      if (!meaningfulDisclosureHeading(source, sourceHeading, text) ||
+          normalizeText(clone.textContent || "") !== text) return;
+      var replacement = clone.ownerDocument.createElement("span");
+      replacement.textContent = text;
+      clone.replaceWith(replacement);
+      sourceClones.set(source, replacement);
+    });
   }
 
   function prepareInlineArticleProse(root) {
