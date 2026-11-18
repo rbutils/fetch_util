@@ -1155,6 +1155,20 @@ RSpec.describe "extract asset bundle" do
     expect(File.read(File.join(source_root, cleanup_path))).to include("restoreMarkdownFences(")
   end
 
+  it "loads physical-section material ownership before list arbitration" do
+    source_root = File.join(project_root, "websieve")
+    manifest = File.readlines(File.join(source_root, "manifest.txt"), chomp: true)
+    expect_manifest_order(
+      manifest,
+      "classifiers/list_pages/list_page.js",
+      "extractors/article/fallback/ownership/list_material/physical_sections.js",
+      "extractors/article/fallback/section_ownership.js",
+      "extractors/article/readability/readability.js",
+      "boot/list_candidate_arbitration.js",
+      "boot/api/extract.js"
+    )
+  end
+
   it "keeps Websieve source modules below 300 lines" do
     source_root = File.join(project_root, "websieve")
     manifest = File.readlines(File.join(source_root, "manifest.txt"), chomp: true)

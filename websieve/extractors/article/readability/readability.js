@@ -10,6 +10,7 @@
       stripSourceOwnedEngagementClusters(document.documentElement, clone.documentElement, sourceClones);
       var ownership = resolveCanonicalArticleBodyOwnership() || sourceOwnedSemanticArticleOwnership(metadata).ownership;
       var selectedOwner = ownership && ownership.titleIdentityProven !== false && sourceClones.get(ownership.ownerRoot);
+      var physicalSections = prepareReaderPhysicalSections(clone, sourceClones, selectedOwner);
       if (selectedOwner && clone.body && selectedOwner !== clone.body && clone.body.contains(selectedOwner)) {
         clone.body.replaceChildren(selectedOwner);
       }
@@ -75,6 +76,7 @@
       article.content = stripReadabilityDefinitionClass(article.content, definitionClass);
       article.content = stripReadabilityDefinitionClass(article.content, cardActions.className);
       article.content = stripReadabilityDefinitionClass(article.content, cardActions.bodyClassName);
+      article = restoreReaderPhysicalSections(article, physicalSections);
       article = sourceOwnedReaderRetainedHeadline(article, metadata, sourceClones, sourceIdentities, excerptMarker) || article;
       article = restoreReadabilityRetainedHeadingRole(article, headingRoles, sourceClones, sourceIdentities, excerptMarker);
       article = sourceOwnedReaderRetainedSections(article, sectionHeadings, sourceClones, sourceIdentities, excerptMarker);
@@ -118,6 +120,7 @@
         html: article.content,
         textContent: article.textContent || "",
         readerMode: true,
+        sourceOwnedPhysicalSections: article.sourceOwnedPhysicalSections === true,
         sourceOwnedArticleBoundary: article.sourceOwnedArticleBoundary === true,
         contentType: "article"
       };

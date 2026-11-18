@@ -80,6 +80,7 @@
         !(options.supportingProductCollection && content.contentType === "article") &&
         !sourceMaterialBlocksListCandidate(content, candidate, metadata) &&
         !sourceOwnedFallbackListLoss(content, candidate) &&
+        !sourceOwnedPhysicalSectionsListLoss(content, candidate) &&
         (!repeatedCollection || repeatedRecordCandidateCoversOwner(candidate, repeatedCollection) ||
           materialResultsCandidateOwnershipProven(candidate)) &&
         !selectedArticleHasExplicitDetailOwnership(content, metadata, candidate) &&

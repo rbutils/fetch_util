@@ -193,6 +193,7 @@ classifiers/warnings/finalization_paywall_state.js
 classifiers/warnings/index.js
 extractors/article/fallback/ownership/semantic/selection.js
 extractors/article/readability/sections/retained.js
+extractors/article/readability/sections/physical_siblings.js
 extractors/article/comment_interface.js
 extractors/article/comments.js
 extractors/article/roots.js
@@ -239,6 +240,7 @@ extractors/article/fallback/focal_permalink.js
 extractors/article/fallback/ownership/content/selected_article_lead.js
 extractors/article/fallback/fallback_excerpt.js
 extractors/article/fallback/resources/linked_sections.js
+extractors/article/fallback/ownership/list_material/physical_sections.js
 extractors/article/fallback/section_ownership.js
 extractors/article/fallback/high_confidence_content.js
 extractors/article/fallback/content_cleanup.js
