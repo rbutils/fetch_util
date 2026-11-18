@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Preserve authored login-related Markdown prose instead of discarding whole
+  paragraphs that merely start like account prompts.
+
 - Retain heading-owned linked image cards in article sections when short
   link-density cleanup would otherwise remove their independent occurrences.
 

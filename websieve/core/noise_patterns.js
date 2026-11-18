@@ -60,8 +60,10 @@
   var NOISE_MARKDOWN_ACCOUNT_CTA_TERMS = [
     "Met een account kan je", "Log in of maak een account", "Acesse seus artigos salvos", "Uma só conta para todos",
     "Maak een account aan", "Cadastre-se", "Faça login", "Faça seu login", "Crie sua conta", "Meld je aan", "Inloggen",
-    "Entrar na sua conta", "Sign in to save", "Create an account", "Log in to continue", "Log in", "Sign in", "Create account",
-    "Subscribe to read", "Daftar atau masuk", "Giriş yap", "Logg inn", "Opprett konto", "For å kunne lagre", "Inicia sessió",
+    "Entrar na sua conta", "Sign in to save(?: (?:this|the) (?:article|story|post))?",
+    "Create an account(?: to continue reading)?", "Log in to continue(?: reading)?", "Log in", "Sign in", "Create account",
+    "Subscribe to read(?: (?:this|the) (?:article|story|post))?", "Daftar atau masuk", "Giriş yap", "Logg inn",
+    "Opprett konto", "For å kunne lagre", "Inicia sessió",
     "Crea un compte", "Registra't", "පිවිසෙන්න", "ගිණුමක් සාදන්න", "Daxil ol", "Hesab yaradın"
   ];
 

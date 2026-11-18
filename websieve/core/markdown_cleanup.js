@@ -2,13 +2,14 @@
   var MARKDOWN_SOCIAL_APP_CTA_LINE_PATTERN = noiseMarkdownWholeLinePattern(NOISE_MARKDOWN_SOCIAL_APP_CTA_LINE_SOURCES);
   var MARKDOWN_MULTILINGUAL_SOCIAL_CTA_PATTERNS = noiseMarkdownPrefixLinePatterns(NOISE_MARKDOWN_SOCIAL_CTA_SOURCES);
   var MARKDOWN_POLISH_PROMO_CTA_PATTERNS = noiseMarkdownPrefixLinePatterns(NOISE_POLISH_PROMO_CTA_PREFIX_SOURCES).concat(noiseMarkdownWholeLinePatterns(NOISE_POLISH_PROMO_CTA_LINE_SOURCES));
-  var MARKDOWN_ACCOUNT_LOGIN_CTA_LINE_PATTERN = noiseMarkdownWholeLinePattern(NOISE_MARKDOWN_ACCOUNT_CTA_TERMS, "\\b.*");
+  var MARKDOWN_ACCOUNT_LOGIN_CTA_LINE_PATTERN = noiseMarkdownWholeLinePattern(NOISE_MARKDOWN_ACCOUNT_CTA_TERMS, "[.!?…]*");
   var MARKDOWN_AD_NETWORK_LINK_PATTERN = new RegExp("\\[([^\\]]*)\\]\\(https?:\\/\\/(?:[a-z0-9-]+\\.)*" + NOISE_AD_NETWORK_HOST_PATTERN + "\\/[^)]*\\)", "gi");
   var MARKDOWN_AD_NETWORK_URL_LINE_PATTERN = new RegExp("^\\s*https?:\\/\\/(?:[a-z0-9-]+\\.)*" + NOISE_AD_NETWORK_HOST_PATTERN + "\\b[^\\n]*$", "gmi");
   var MARKDOWN_TRAILING_PROMO_MARKERS = [
     /Was (?:this )?(?:summary |article |page )?helpful\?\s+Thank you\s+(?:for\s+)?feedback/i,
     /Trusted by Consumers\.\s+Recognized by AI\./i,
-    /(?:^|\n|\s{2,})(?:AI[-\s]generated summary|AI summary|Related content|Related articles|You May Also Like|Need (?:to )?Find (?:an? )?Attorney\?|For Legal Professionals|Get updates|Subscribe to read|Create account|Sign in)\b/i
+    /(?:^|\n|\s{2,})(?:AI[-\s]generated summary|AI summary|Related content|Related articles|You May Also Like|Need (?:to )?Find (?:an? )?Attorney\?|For Legal Professionals|Get updates|Subscribe to read)\b/i,
+    /(?:^|\n|\s{2,})(?:Create account|Sign in)[ \t]*[.!?…]?[ \t]*(?=\n|$)/i
   ];
 
   function applyMarkdownPatternList(text, patterns) {
