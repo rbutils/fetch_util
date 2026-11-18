@@ -1,3 +1,14 @@
+function listBylineThumbnailReferences(item, before) {
+  return (item.sourceOwnedBylineThumbnailLinks || []).filter(function(link) {
+    var preceding = !!(link.compareDocumentPosition(item.sourceNode) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return preceding === before;
+  }).map(function(link) {
+    var url = materializedHttpUrl(link.getAttribute("href"));
+    var label = inlineLinkLabel(link) || normalizeText(link.getAttribute("title")) || url;
+    return markdownLink(label, url);
+  });
+}
+
 function listItemMaterialIdentity(item, rawHref) {
   return JSON.stringify([
     item.url || "unlinked:" + (rawHref || ""),
@@ -278,6 +289,6 @@ var listMarkdown = function(items, primaryUrls, primaryRecordKeys) {
     var line = "- " + listItemNamedTarget(item) + markdownLink(item.displayText || item.text, item.url);
     var context = listItemContextValues(item, primaryUrls, primaryRecordKeys, readTableHeaders).join(" - ");
     if (context) line += " - " + context;
-    return line;
+    return listBylineThumbnailReferences(item, true).concat(line, listBylineThumbnailReferences(item, false)).join("\n");
   }).join("\n");
 };

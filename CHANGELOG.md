@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Keep an authored byline with its selected list record without also promoting
+  that same physical byline link to a separate record.
+
 - Retain visible feature-selector labels inside software project overviews
   without exposing inactive panels or inventing destinations.
 

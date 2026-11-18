@@ -15,6 +15,17 @@
       if (anchors.some(function(anchor) {
         return !materializedHttpUrl(anchor.getAttribute("href")) || genericListAnchorRecordEvidence(anchor);
       })) return finish(null);
+      var semanticRecords = Array.from(group.querySelectorAll("article, li, tr"));
+      if (group.matches("article, li, tr")) semanticRecords.unshift(group);
+      if (semanticRecords.some(function(record) {
+        var owned = anchors.filter(function(anchor) {
+          return anchor.closest("article, li, tr") === record;
+        });
+        return owned.some(genericListAuthorMetadataLink) && owned.some(function(anchor) {
+          return !!anchor.querySelector("h1, h2, h3, h4, h5, h6") ||
+            !!anchor.closest("h1, h2, h3, h4, h5, h6");
+        });
+      })) return finish(null);
       var clone = group.cloneNode(true);
       pruneHiddenClone(group, clone);
       clone.querySelectorAll("a").forEach(function(anchor) { anchor.remove(); });

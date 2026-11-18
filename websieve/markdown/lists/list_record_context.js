@@ -4,6 +4,9 @@ function listPrimaryRecordContext(items) {
   (items || []).forEach(function(item) {
     if (!item.sourceNode) return;
     selectedSources.add(item.sourceNode);
+    (item.sourceOwnedBylineThumbnailLinks || []).forEach(function(link) {
+      selectedSources.add(link);
+    });
     var mappedSource = item.supplementalSourceClones && item.supplementalSourceClones.get(item.sourceNode);
     if (mappedSource) selectedSources.add(mappedSource);
     if (!item.card) return;

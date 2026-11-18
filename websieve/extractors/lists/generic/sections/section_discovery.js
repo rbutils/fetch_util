@@ -241,6 +241,10 @@
     });
     if (materializedListItemCount(items) < 2) return null;
     mergeDuplicateRecordAuthorContext(root, items);
+    var retainedItems = new Set(items);
+    regions.forEach(function(region) {
+      region.cards = region.cards.filter(function(card) { return retainedItems.has(card); });
+    });
     var markdown = regions.map(function(region) {
       var cards = listMarkdown(region.cards);
       return region.label ? sectionRegionHeadingMarkdown(region) + "\n\n" + cards : cards;

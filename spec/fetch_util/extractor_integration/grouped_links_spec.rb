@@ -10,7 +10,7 @@ RSpec.describe "FetchUtil extractor integration - grouped links" do
     end.join("\n")
     source.sub(
       "})(window);",
-      "global.FetchUtilGroupTest = { group: genericListLinkGroup, " \
+      "global.FetchUtilGroupTest = { group: genericListLinkGroup, plainGroup: genericListPlainLinkGroup, " \
        "items: extractFallbackHeadlineItems, flat: extractListItems, context: listPageContext, candidate: listLinkCandidate, " \
        "figures: genericListFigureCollectionAncestor, clone: visibleListClone, render: listMarkdown }; })(window);"
     )
@@ -116,6 +116,31 @@ RSpec.describe "FetchUtil extractor integration - grouped links" do
         })()
       JAVASCRIPT
       expect(results).to eq([false, false])
+    end
+  end
+
+  it "does not group a semantic record's headline with its author as peer links" do
+    with_url_page("https://services.example/topics", "<main><div id='root'></div></main>") do |page|
+      page.add_script_tag(content: grouped_links_source)
+      results = page.evaluate(<<~JAVASCRIPT)
+        (() => {
+          const root = document.querySelector('#root');
+          const headline = '<a href="/story"><h3>Local report</h3></a>';
+          const author = '<span class="byline"><a rel="author" href="/authors/judy">Judy Reporter</a></span>';
+          const cases = [
+            '<article>' + headline + author + '</article>',
+            '<li><h3><a href="/story">Local report</a></h3>' + author + '</li>',
+            '<article>' + headline + '<span><a href="/more">Further reading</a></span></article>',
+            '<div>' + headline + author + '</div>',
+            '<div><article>' + headline + '</article><article>' + author + '</article></div>'
+          ];
+          return cases.map(html => {
+            root.innerHTML = html;
+            return !!FetchUtilGroupTest.plainGroup(root.querySelector('a'));
+          });
+        })()
+      JAVASCRIPT
+      expect(results).to eq([false, false, true, true, true])
     end
   end
 
