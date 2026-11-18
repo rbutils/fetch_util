@@ -196,9 +196,21 @@
       flatCoverage.markdown = sectionedListMarkdownWithDescriptions(flatCoverage.renderedSections, flatDescriptions);
     }
 
-    var itemMarkdown = flatCoverage ? sameRootFlatListMarkdown(items, flatCoverage.headings) : listMarkdown(items);
-    var markdown = descText ? descText + (itemMarkdown ? "\n\n" + itemMarkdown : "") : itemMarkdown;
-    if (flatCoverage && flatCoverage.markdown) markdown = flatCoverage.markdown;
+    // Rendering a singleton table row can memoize reference details on its item.
+    // Keep that side effect when it has not already happened.
+    var pendingTableReference = flatCoverage && items.some(function(item) {
+      return item && item.card && item.card.matches && item.card.matches("tr") &&
+        item.tableReferenceDetail == null && (item.tableCells || item.tableRowDetail) &&
+        stripGenericListControlPhrases(item.detail);
+    });
+    var markdown;
+    if (flatCoverage && flatCoverage.markdown && !pendingTableReference) {
+      markdown = flatCoverage.markdown;
+    } else {
+      var itemMarkdown = flatCoverage ? sameRootFlatListMarkdown(items, flatCoverage.headings) : listMarkdown(items);
+      markdown = descText ? descText + (itemMarkdown ? "\n\n" + itemMarkdown : "") : itemMarkdown;
+      if (flatCoverage && flatCoverage.markdown) markdown = flatCoverage.markdown;
+    }
     if (!flatCoverage && normalizeText(markdown).length < 120 &&
         (fallbackItems.length > items.length || fallbackQuality > itemQuality)) {
       items = fallbackWithEditorialAsideItems(items, fallbackItems);
