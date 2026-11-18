@@ -4,6 +4,7 @@
     var ranked = [];
     var context = listPageContext();
     if (existingContext) context.supportingLinks = existingContext.supportingLinks || existingContext;
+    if (existingContext && existingContext.fallbackCardText) context.cardText = existingContext.fallbackCardText;
     var coveredTables = existingContext && existingContext.coveredRecordTables || [];
     var sectionContext = Object.assign({}, context);
     context.tableIndexPage = !!linkedTableIndexRoot();

@@ -62,6 +62,7 @@
     var sourceNodes = new Map();
     var acceptedLinks = new Set();
     var context = listPageContext();
+    context.fallbackCardText = context.cardText;
     context.producerProvenCardTitles = options && options.producerProvenCardTitles;
     context.structuredCardTitleLinks = structuredCardTitleLinks;
     var repeatedRecordByLink = new Map();
@@ -221,7 +222,8 @@
     Object.defineProperty(candidates, "__fetchUtilSupportingLinks", { value: context.supportingLinks });
     Object.defineProperty(candidates, "__fetchUtilFallbackContext", { value: {
       supportingLinks: context.supportingLinks,
-      coveredRecordTables: allRecordsTableOwned ? dataTables : []
+      coveredRecordTables: allRecordsTableOwned ? dataTables : [],
+      fallbackCardText: context.fallbackCardText
     } });
     Object.defineProperty(candidates, "__fetchUtilRepeatedRecordByLink", { value: repeatedRecordByLink });
     return candidates;
