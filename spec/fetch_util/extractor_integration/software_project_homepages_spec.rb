@@ -63,6 +63,39 @@ RSpec.describe FetchUtil::Extractor do
     end
   end
 
+  it 'keeps visible feature-selector labels without promoting inactive panels or navigation' do
+    labels = ['Import & Centralize', 'Organize media', 'Search & Find', 'Share & Collaborate']
+    controls = labels.each_with_index.map do |label, index|
+      %(<a href="#" data-feature-target="#{index}">#{label}</a>)
+    end.join
+    html = project_overview(<<~HTML)
+      <section><h2>What you can do with the toolkit</h2>
+        <div class="mini-menu-buttons">#{controls}<a href="#" data-feature-target="hidden" hidden>Hidden selector</a></div>
+        <div><h3>Import &amp; Centralize</h3><p>Import files from existing systems into a reliable library.</p></div>
+        <div hidden><h3>Organize media</h3><p>Inactive panel must remain hidden.</p></div>
+      </section>
+      <section><h2>Features</h2><p>Documentation describes the visible toolkit features.</p>
+        <div class="menu"><a href="/pricing" data-feature-target="price">Pricing destination</a></div>
+        <div class="menu"><a href="#" data-feature-target="login">Sign in</a></div>
+        <div class="menu"><a href="#" data-feature-target="same">Repeated target one</a>
+          <a href="#" data-feature-target="same">Repeated target two</a></div>
+        <div class="menu" aria-label="Main menu"><a href="#" data-feature-target="nav">Unrelated menu</a></div>
+      </section>
+    HTML
+
+    with_url_page('https://toolkit.example.test/', html) do |page|
+      before = page.evaluate('document.body.innerHTML')
+      result = extract_payload(page)
+      markdown = result.fetch('markdown')
+      expect(result.fetch('html')).to include('data-fetchutil-page-overview')
+      expect(labels.map { |label| markdown.index(label) }).to eq(labels.map { |label| markdown.index(label) }.sort)
+      labels.each { |label| expect(markdown).to include("-   #{label}") }
+      expect(markdown).not_to include('Hidden selector', 'Inactive panel must remain hidden', 'Pricing destination',
+                                      'Sign in', 'Repeated target one', 'Repeated target two', 'Unrelated menu', 'https://toolkit.example.test/#')
+      expect(page.evaluate('document.body.innerHTML')).to eq(before)
+    end
+  end
+
   it 'preserves all materialized release records alongside the project narrative' do
     releases = (1..125).map do |index|
       "<article><h2><a href='/release/#{index}'>Release #{index}</a></h2><p>Release #{index} supports the current runtime.</p></article>"

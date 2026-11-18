@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain visible feature-selector labels inside software project overviews
+  without exposing inactive panels or inventing destinations.
+
 - Preserve authored login-related Markdown prose instead of discarding whole
   paragraphs that merely start like account prompts.
 
