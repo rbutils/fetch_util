@@ -240,11 +240,14 @@
   function genericListDirectAnchorCard(link, container) {
     if (!link || !container || !link.matches("a[href]") || !genericListAnchorRecordEvidence(link)) return false;
     if (link.parentElement !== container) return genericListWrappedAnchorCard(link);
-    var peers = Array.prototype.filter.call(container.children, function(child) {
-      return child.matches && child.matches("a[href]") &&
-        materializedHttpUrl(child.getAttribute("href")) && genericListAnchorRecordEvidence(child);
+    var richPeers = 0;
+    var enoughPeers = Array.prototype.some.call(container.children, function(child) {
+      if (!child.matches || !child.matches("a[href]") || !materializedHttpUrl(child.getAttribute("href")) ||
+          (child !== link && !genericListAnchorRecordEvidence(child))) return false;
+      richPeers += 1;
+      return richPeers >= 2;
     });
-    return peers.length >= 2 || genericListWrappedAnchorCard(link);
+    return enoughPeers || genericListWrappedAnchorCard(link);
   }
 
   function genericListMixedAnchorCollection(link) {

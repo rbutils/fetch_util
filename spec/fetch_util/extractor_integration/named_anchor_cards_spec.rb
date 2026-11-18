@@ -26,6 +26,23 @@ RSpec.describe "Named anchor card ownership" do
           return genericListDirectAnchorCard(link, link.parentElement);
         });
       };
+      window.__namedAnchorPeerProbe = function() {
+        var original = genericListAnchorRecordEvidence;
+        var calls = 0;
+        genericListAnchorRecordEvidence = function() {
+          calls++;
+          return original.apply(this, arguments);
+        };
+        try {
+          var links = Array.from(document.querySelectorAll("[data-peer]"));
+          var matches = links.map(function(link) {
+            return genericListDirectAnchorCard(link, link.parentElement);
+          });
+          return { matches: matches, calls: calls };
+        } finally {
+          genericListAnchorRecordEvidence = original;
+        }
+      };
       })(window);
     JS
     cards = count.times.map do |index|
@@ -77,6 +94,22 @@ RSpec.describe "Named anchor card ownership" do
             <a hidden href="/hidden"><span class="tool-name">Hidden title</span><span class="tool-desc">Hidden description.</span></a></div>`;
       JS
       expect(JSON.parse(page.evaluate("JSON.stringify(window.__namedAnchorEvidence())"))).to eq([false, false, false])
+    end
+  end
+
+  it "proves two rich direct peers without evaluating every sibling's evidence" do
+    named_anchor_records do |page|
+      page.evaluate(<<~JS)
+        document.querySelector("main").innerHTML = `<div>${Array.from({length: 40}, (_, index) =>
+          `<a data-peer href="/records/${index}"><span class="tool-name">Record ${index}</span>
+          <span class="tool-desc">Independent record description ${index}.</span></a>`
+        ).join("")}</div>`;
+      JS
+      before = page.evaluate("document.body.outerHTML")
+      result = page.evaluate("window.__namedAnchorPeerProbe()")
+      expect(result.fetch("matches")).to eq(Array.new(40, true))
+      expect(result.fetch("calls")).to be <= 119
+      expect(page.evaluate("document.body.outerHTML")).to eq(before)
     end
   end
 
