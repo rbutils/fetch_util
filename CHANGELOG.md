@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain source-owned nested article prose when Reader drops a final subsection,
+  while keeping unrelated controls and independently owned material separate.
+
 - Keep an authored byline with its selected list record without also promoting
   that same physical byline link to a separate record.
 

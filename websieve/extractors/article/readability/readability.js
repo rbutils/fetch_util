@@ -25,6 +25,7 @@
       stripPublisherCtaNotes(clone);
       var excerptMarker = markReadabilityExcerptSources(clone);
       var sourceIdentities = markReadabilitySourceNodeProvenance(clone, sourceClones, excerptMarker);
+      var nestedProseSections = prepareReaderNestedProseSections(clone, sourceClones, sourceIdentities);
       var sectionHeadings = readerSectionHeadingSnapshots(clone, metadata, sourceClones, sourceIdentities, excerptMarker);
       var declaredByline = normalizeText(readerTextBylineName(metadata && metadata.declaredByline || ""));
       if (declaredByline) {
@@ -77,6 +78,7 @@
       article.content = stripReadabilityDefinitionClass(article.content, cardActions.className);
       article.content = stripReadabilityDefinitionClass(article.content, cardActions.bodyClassName);
       article = restoreReaderPhysicalSections(article, physicalSections);
+      article = restoreReaderNestedProseSections(article, nestedProseSections);
       article = sourceOwnedReaderRetainedHeadline(article, metadata, sourceClones, sourceIdentities, excerptMarker) || article;
       article = restoreReadabilityRetainedHeadingRole(article, headingRoles, sourceClones, sourceIdentities, excerptMarker);
       article = sourceOwnedReaderRetainedSections(article, sectionHeadings, sourceClones, sourceIdentities, excerptMarker);

@@ -194,6 +194,7 @@ classifiers/warnings/index.js
 extractors/article/fallback/ownership/semantic/selection.js
 extractors/article/readability/sections/retained.js
 extractors/article/readability/sections/physical_siblings.js
+extractors/article/readability/sections/nested_prose.js
 extractors/article/comment_interface.js
 extractors/article/comments.js
 extractors/article/roots.js
