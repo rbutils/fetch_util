@@ -120,9 +120,11 @@ function docsArticleContent(metadata, node, options) {
   }
 
   var markdown;
+  var populatedTargets = options.populatedTargetCollector ? [] : null;
   try {
-    markdown = docsMarkdownForRoot(root, options.preserveCleanedRoot === true).trim();
+    markdown = docsMarkdownForRoot(root, options.preserveCleanedRoot === true, populatedTargets).trim();
   } catch(e) {
+    populatedTargets = null;
     markdown = "";
   }
   if (typeof options.postProcessMarkdown === "function") markdown = options.postProcessMarkdown(markdown, root);
@@ -141,7 +143,12 @@ function docsArticleContent(metadata, node, options) {
     });
   }
 
-  if (title && !markdownStartsWithTitle(markdown, title, root)) markdown = "# " + title + "\n\n" + markdown;
+  if (title && !markdownStartsWithTitle(markdown, title, root)) {
+    var heading = "# " + title + "\n\n";
+    markdown = heading + markdown;
+    if (populatedTargets) populatedTargets.forEach(function(target) { target.offset += heading.length; });
+  }
+  if (populatedTargets) populatedTargets.forEach(function(target) { options.populatedTargetCollector.push(target); });
 
   return {
     title: title || metadata.title,

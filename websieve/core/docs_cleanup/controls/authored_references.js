@@ -37,7 +37,7 @@ function docsAuthoredArticleNode(root, node) {
   return docsAuthoredArticleContexts.has(root) && root.contains(node);
 }
 
-function docsMarkdownForRoot(root, preserveCleanedRoot) {
+function docsMarkdownForRoot(root, preserveCleanedRoot, populatedTargetCollector) {
   if (typeof TurndownService !== "function") return root.innerHTML;
   var references = docsAuthoredReferenceContexts.get(root);
   var articleOwned = docsAuthoredArticleContexts.has(root);
@@ -61,5 +61,5 @@ function docsMarkdownForRoot(root, preserveCleanedRoot) {
       docsAuthoredReferenceContexts.set(parsed, preserved);
     }
   }
-  return convertMarkdownRoot(parsed, false, true, preserveCleanedRoot);
+  return convertMarkdownRoot(parsed, false, true, preserveCleanedRoot, null, false, populatedTargetCollector);
 }

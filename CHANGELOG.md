@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain populated numeric fragment targets in source-owned indexed plays when
+  their plain text runs can preserve the surrounding dialogue intact.
+
 - Retain source-owned nested article prose when Reader drops a final subsection,
   while keeping unrelated controls and independently owned material separate.
 

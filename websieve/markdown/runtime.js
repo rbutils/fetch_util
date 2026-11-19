@@ -17,8 +17,9 @@
     return [heading, details, body].filter(Boolean).join("\n\n");
   }
 
-  function convertMarkdownRoot(root, allowSerializedOwnedPublicPreviews, allowArticleMailto, preserveCleanedRoot, convertRoot, preserveOwnedTableMaterial) {
+  function convertMarkdownRoot(root, allowSerializedOwnedPublicPreviews, allowArticleMailto, preserveCleanedRoot, convertRoot, preserveOwnedTableMaterial, populatedTargetCollector) {
     pruneClosedMarkdownDisclosures(root);
+    var populatedSpans = populatedTargetCollector ? prepareMarkdownPopulatedSpanTargets(root) : null;
     var namedTargets = prepareMarkdownNamedTargets(root);
     var frameReferences = markdownFrameReferences(root);
     materializeMarkdownVideoReferences(root);
@@ -47,6 +48,7 @@
     var responsiveImages = prepareResponsiveImageMarkdown(root);
 
     var literalPrograms = prepareLiteralCodePrograms(root);
+    if (populatedSpans) namedTargets = materializeMarkdownPopulatedSpanTargets(root, populatedSpans, namedTargets);
 
     var service = new TurndownService({
       headingStyle: "atx",
@@ -203,6 +205,7 @@
     addBlockMaterialLinkRule(service, blockMaterialLinks);
     addLiteralDestinationRule(service, literalDestinations);
     addMarkdownNamedAnchorRule(service, namedTargets);
+    addMarkdownNamedSpanRule(service, namedTargets);
     var converted = convertRoot ? convertRoot(service, root) : service.turndown(root);
     var protectedMarkdown = protectMarkdownFences(converted);
     var md = protectedMarkdown.markdown.replace(/\n{3,}/g, "\n\n").trim();
@@ -213,7 +216,7 @@
     var restored = restoreMarkdownFences(md.replace(/\n{3,}/g, "\n\n").trim(), protectedMarkdown.blocks);
     var material = restoreBlockMaterialTables(restoreBlockMaterialLinks(restored, blockMaterialLinks), blockMaterialTables);
     var destinations = restoreLiteralDestinationMarkdown(restoreResponsiveImageMarkdown(material, responsiveImages), literalDestinations);
-    return restoreEmptyMarkdownNamedTargets(destinations, namedTargets);
+    return restoreEmptyMarkdownNamedTargets(destinations, namedTargets, populatedTargetCollector);
   }
 
   function paragraphLikeDiv(node) {

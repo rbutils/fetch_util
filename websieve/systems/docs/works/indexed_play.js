@@ -89,13 +89,15 @@
   function physicalIndexedPlayContent(metadata) {
     var context = physicalIndexedPlayContext(metadata);
     if (!context) return null;
+    var populatedTargets = [];
     var content = docsContentForNode(metadata, context.root, {
       title: context.title, hostAware: false, focusFragment: false,
-      pruneSourceVisibility: true, preserveAuthoredSections: true, preserveCleanedRoot: true,
+      pruneSourceVisibility: true, preserveAuthoredSections: true, preserveCleanedRoot: true, populatedTargetCollector: populatedTargets,
       preserveSourceMaterialRoot: context.textRoot,
       preserveSourceReferenceRoots: physicalIndexedPlayReferenceRoots(context)
     });
     if (content) {
+      if (populatedTargets.length) content.sourceOwnedPopulatedTargets = { markdown: content.markdown, targets: populatedTargets };
       content.sourceOwnedIndexedPlay = true;
       content.docsLike = false;
       content.byline = null;

@@ -1,6 +1,6 @@
-function materializedMarkdown(markdown, allowArticleMailto) {
+function materializedMarkdown(markdown, allowArticleMailto, populatedTargets) {
   var input = String(markdown || "").replace(/\r\n?/g, "\n");
-  var output = new MarkdownMaterializationOutput(input);
+  var output = new MarkdownMaterializationOutput(input, populatedTargets);
   var position = 0;
   var paragraphOpen = false;
   var paragraphContainer = null;

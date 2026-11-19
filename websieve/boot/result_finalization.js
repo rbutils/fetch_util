@@ -201,7 +201,7 @@ function finalizeExtractResult(content, metadata, pageText, signals, medicalArti
   if (content.contentType === "article") markdown = financialStatementLinksMarkdown(markdown);
   var legalChromeMarkdown = resultLegalChromeMarkdown(content, markdown);
   var legalChromeRemoved = legalChromeMarkdown !== markdown;
-  markdown = materializedMarkdown(legalChromeMarkdown, preserveInlineMailtoUntilFinalType);
+  markdown = materializedMarkdown(legalChromeMarkdown, preserveInlineMailtoUntilFinalType, content.sourceOwnedPopulatedTargets);
   if (content.sourceOwnedLiveblog && content.contentType === "list") content.contentType = "article";
   if (content.contentType === "article" && !materialResultsOwnerCandidateRejected &&
       !content.sourceOwnedLiveblog && !medicalArticle && searchResultsListPage(content, markdown)) {
@@ -228,7 +228,7 @@ function finalizeExtractResult(content, metadata, pageText, signals, medicalArti
   markdown = deferredListFinalizationMarkdown(content, metadata, markdown);
   markdown = contentsComponentFinalizationMarkdown(content, markdown);
   markdown = stripStructuredCardFieldMarkers(markdown);
-  markdown = materializedMarkdown(markdown, inlineArticleMailtoAllowed(content));
+  markdown = materializedMarkdown(markdown, inlineArticleMailtoAllowed(content), content.sourceOwnedPopulatedTargets);
   content.textContent = plainTextWithoutClosedDisclosures(content.html, stripStructuredCardFieldMarkers(content.textContent));
   var pageTextLength = normalizeText(pageText || "").length;
   var markdownLength = normalizeText(markdown || "").length;
@@ -264,7 +264,7 @@ function finalizeExtractResult(content, metadata, pageText, signals, medicalArti
     html: content.sourceOwnedUnattributedManual === true && typeof content.html === "string" &&
       content.sourceOwnedMaterializedManualHtml === content.html ? content.html :
       materializedHtml(content.html, inlineArticleMailtoAllowed(content)),
-    markdown: markdown,
+    markdown: restoreSourceOwnedPopulatedTargets(content.sourceOwnedPopulatedTargets, markdown),
     readerMode: content.readerMode,
     contentType: content.contentType || "article",
     ingredients: content.ingredients || null,

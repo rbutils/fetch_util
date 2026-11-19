@@ -12,3 +12,15 @@
     }
     return convertMarkdownRoot(root, allowSerializedOwnedPublicPreviews, allowArticleMailto, preserveCleanedRoot, convertRoot);
   }
+
+  function restoreSourceOwnedPopulatedTargets(record, markdown) {
+    if (!record || record.markdown !== markdown) return markdown;
+    var parts = [];
+    var position = 0;
+    record.targets.forEach(function(target) {
+      parts.push(markdown.slice(position, target.offset), target.declaration);
+      position = target.offset;
+    });
+    parts.push(markdown.slice(position));
+    return parts.join("");
+  }
