@@ -55,15 +55,15 @@
         /^(hidden|clip)$/.test(style.overflowX) || /^(hidden|clip)$/.test(style.overflowY);
     })) return null;
 
-    var clone = pre.cloneNode(false);
+    var clone = projectedPhysicalShallowClone(pre);
     var originalCode = pre.querySelector("code");
-    var code = originalCode ? originalCode.cloneNode(false) : document.createElement("code");
+    var code = originalCode ? projectedPhysicalShallowClone(originalCode) : document.createElement("code");
     // With only visible inline spans/code and text, the native aggregate is
     // exactly the literal program. Block-line DIVs retain the newline renderer.
     code.textContent = pre.querySelector("div") ? codeSurfaceText(pre) : pre.textContent;
     clone.appendChild(code);
     wrappers.slice().reverse().forEach(function(source) {
-      var wrapper = source.cloneNode(false);
+      var wrapper = projectedPhysicalShallowClone(source);
       wrapper.appendChild(clone);
       clone = wrapper;
     });

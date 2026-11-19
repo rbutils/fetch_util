@@ -138,6 +138,130 @@ RSpec.describe 'Immutable manual visibility reads' do
     end
   end
 
+  it 'preserves ordinary root and descendant clone interception semantics' do
+    html = '<article id="source"><section id="section"><p>Published explanation.</p></section>' \
+           '<pre id="program"><code><span>published_program();</span></code></pre></article>'
+    with_url_page('https://publication.example.test/reference/manual', html) do |page|
+      before = page.evaluate('document.body.innerHTML')
+      page.add_script_tag(content: indexed_manual_probe(<<~JS))
+        var root = document.querySelector('#source'), calls = [];
+        [['section', '#section'], ['program', '#program'], ['code', '#program code']].forEach(function(entry) {
+          var id = entry[0], node = document.querySelector(entry[1]), original = node.cloneNode;
+          node.cloneNode = function(deep) {
+            calls.push(id);
+            var copy = original.call(this, deep);
+            copy.setAttribute('data-descendant-interception', id);
+            return copy;
+          };
+        });
+        function html(copy) {
+          var code = copy.querySelector('pre code');
+          code.textContent = code.textContent;
+          return copy.outerHTML;
+        }
+        var ordinary = html(visibilityPrunedClone(root, document));
+        var ordinaryCalls = calls.splice(0);
+        var projected = html(physicalManualVisibilityClone(root));
+        var projectedCalls = calls.splice(0);
+        var originalRootClone = root.cloneNode;
+        root.cloneNode = function(deep) {
+          calls.push('root:' + deep);
+          var copy = originalRootClone.call(this, deep);
+          copy.setAttribute('data-root-interception', deep ? 'deep' : 'shallow');
+          return copy;
+        };
+        var rootOrdinary = html(visibilityPrunedClone(root, document));
+        var rootOrdinaryCalls = calls.splice(0);
+        var rootProjected = html(physicalManualVisibilityClone(root));
+        var rootProjectedCalls = calls.splice(0);
+        Object.defineProperty(root, 'cloneNode', {configurable: true, get: function() {
+          calls.push('root:get');
+          return originalRootClone;
+        }});
+        var getterOrdinary = html(visibilityPrunedClone(root, document));
+        var getterOrdinaryCalls = calls.splice(0);
+        var getterProjected = html(physicalManualVisibilityClone(root));
+        return {ordinary: ordinary, projected: projected, ordinaryCalls: ordinaryCalls, projectedCalls: projectedCalls,
+          rootOrdinary: rootOrdinary, rootProjected: rootProjected, rootOrdinaryCalls: rootOrdinaryCalls, rootProjectedCalls: rootProjectedCalls,
+          getterOrdinary: getterOrdinary, getterProjected: getterProjected, getterOrdinaryCalls: getterOrdinaryCalls, getterProjectedCalls: calls};
+      JS
+      result = page.evaluate('readIndexedManual({})')
+      expect(result.fetch('projected')).to eq(result.fetch('ordinary'))
+      expect(result.fetch('ordinaryCalls')).to eq([])
+      expect(result.fetch('projectedCalls')).to eq([])
+      expect(result.fetch('rootProjected')).to eq(result.fetch('rootOrdinary'))
+      expect(result.fetch('rootOrdinaryCalls')).to eq(['root:true'])
+      expect(result.fetch('rootProjectedCalls')).to eq(['root:true'])
+      expect(result.fetch('getterProjected')).to eq(result.fetch('getterOrdinary'))
+      expect(result.fetch('getterOrdinaryCalls')).to eq(['root:get'])
+      expect(result.fetch('getterProjectedCalls')).to eq(['root:get'])
+      expect(page.evaluate('document.body.innerHTML')).to eq(before)
+    end
+  end
+
+  it 'uses ordinary cloning when the node prototype cannot be replaced' do
+    html = '<article id="source"><section><p>Published explanation.</p></section></article>'
+    with_url_page('https://publication.example.test/reference/manual', html) do |page|
+      before = page.evaluate('document.body.innerHTML')
+      page.add_script_tag(content: indexed_manual_probe(<<~JS))
+        var root = document.querySelector('#source');
+        var ordinary = visibilityPrunedClone(root, document).outerHTML;
+        var ordinaryCalls = window.prototypeCloneCalls.splice(0);
+        var projected = physicalManualVisibilityClone(root).outerHTML;
+        return {ordinary: ordinary, projected: projected, ordinaryCalls: ordinaryCalls,
+          projectedCalls: window.prototypeCloneCalls.splice(0)};
+      JS
+      page.evaluate(<<~JS)
+        (() => {
+          var original = Node.prototype.cloneNode;
+          window.prototypeCloneCalls = [];
+          Object.defineProperty(Node.prototype, 'cloneNode', {configurable: false, writable: false,
+            value: function(deep) {
+              if (this.isConnected && this.ownerDocument === document) {
+                window.prototypeCloneCalls.push(this.nodeName + ':' + deep);
+              }
+              return original.call(this, deep);
+            }});
+        })()
+      JS
+      result = page.evaluate('readIndexedManual({})')
+      expect(result.fetch('projected')).to eq(result.fetch('ordinary'))
+      expect(result.fetch('ordinaryCalls')).to eq(['ARTICLE:true'])
+      expect(result.fetch('projectedCalls')).to eq(['ARTICLE:true'])
+      expect(page.evaluate('document.body.innerHTML')).to eq(before)
+    end
+  end
+
+  it 'does not observe a clone accessor added while proving physical eligibility' do
+    html = '<article id="source"><section><p>Complete authored explanation.</p></section></article>'
+    with_url_page('https://publication.example.test/reference/manual', html) do |page|
+      before = page.evaluate('document.body.innerHTML')
+      page.add_script_tag(content: indexed_manual_probe(<<~JS))
+        var root = document.querySelector('#source'), query = root.querySelector, original = root.cloneNode;
+        var ordinary = visibilityPrunedClone(root, document).outerHTML, calls = [];
+        root.querySelector = function(selector) {
+          var result = query.call(this, selector);
+          if (selector === 'input, select, textarea, template, canvas') {
+            Object.defineProperty(root, 'cloneNode', {configurable: true, get: function() {
+              calls.push('get');
+              return function(deep) {
+                calls.push('call:' + deep);
+                return original.call(this, deep);
+              };
+            }});
+          }
+          return result;
+        };
+        var projected = physicalManualVisibilityClone(root).outerHTML;
+        return {ordinary: ordinary, projected: projected, calls: calls};
+      JS
+      result = page.evaluate('readIndexedManual({})')
+      expect(result.fetch('projected')).to eq(result.fetch('ordinary'))
+      expect(result.fetch('calls')).to eq([])
+      expect(page.evaluate('document.body.innerHTML')).to eq(before)
+    end
+  end
+
   it 'keeps composed and mutable bridge readers on their fresh ordinary path' do
     with_url_page('https://publication.example.test/reference/manual', '<div id="host"></div><article id="source"><p>Complete physical record</p></article>') do |page|
       page.evaluate(<<~JS)

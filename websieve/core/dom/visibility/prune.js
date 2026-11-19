@@ -65,7 +65,7 @@
         var index = frame.index++;
         var child = frame.children[index];
         if (constructChildren && (frame.hidden || frame.overflowing) && child.nodeType !== 1) continue;
-        var childClone = constructChildren ? child.cloneNode(false) : frame.copiedChildren[index];
+        var childClone = constructChildren ? projectedPhysicalShallowClone(child) : frame.copiedChildren[index];
         if (!childClone) continue;
         if (constructChildren) copied.appendChild(childClone);
         if ((frame.hidden || frame.overflowing) && child.nodeType !== 1) {

@@ -16,7 +16,12 @@
       var replaceCreation = !creationDescriptor || creationDescriptor.configurable || creationDescriptor.writable;
       var replaceCloning = cloningDescriptor && (cloningDescriptor.configurable || cloningDescriptor.writable);
       try {
-        inertDomWorkContext = { createElement: createElement, cloneNode: cloneNode };
+        inertDomWorkContext = {
+          createElement: createElement,
+          cloneNode: cloneNode,
+          workingDocument: workingDocument,
+          replacesCloning: replaceCloning
+        };
         if (replaceCreation) Object.defineProperty(document, "createElement", {
           configurable: !creationDescriptor || creationDescriptor.configurable,
           enumerable: !!(creationDescriptor && creationDescriptor.enumerable),
@@ -32,6 +37,7 @@
             return owner.importNode(this, !!deep);
           }
         }));
+        if (replaceCloning) inertDomWorkContext.projectedCloneMethod = Node.prototype.cloneNode;
         return extract(options);
       } finally {
         inertDomWorkContext = previousContext;
