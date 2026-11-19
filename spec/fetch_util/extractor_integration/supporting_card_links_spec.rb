@@ -272,6 +272,70 @@ RSpec.describe "FetchUtil extractor integration - supporting card links" do
     end)
   end
 
+  it "avoids scanning images and destinations after an aggregate title proof fails" do
+    cards = 3.times.map do |index|
+      <<~HTML
+        <div class="project-cover-root" id="project-#{index}">
+          <img src="https://images.example/#{index}.jpg" alt="">
+          <a href="/resources/#{index}?view=cover"></a>
+          <h3 class="project-title"><a href="/resources/#{index}">AI</a></h3>
+        </div>
+      HTML
+    end.join
+    extras = 120.times.map { |index| %(<a href="/extra/#{index}"><img src="/extra-#{index}.jpg" alt=""></a>) }.join
+    html = "<main id='aggregate'>#{cards}#{extras}</main>"
+    with_url_page("https://articles.example/", html) do |page|
+      source_root = File.expand_path("../../..", __dir__)
+      source = File.readlines(File.join(source_root, "websieve/manifest.txt"), chomp: true)
+                   .reject { |line| line.empty? || line.start_with?("#") }
+                   .map { |entry| File.read(File.join(source_root, "websieve", entry)) }.join("\n")
+      source = source.sub("})(window);", <<~'JS')
+        global.imageTitleSearchProbe = function() {
+          var root = document.querySelector('#aggregate');
+          var links = Array.from(root.querySelectorAll('.project-title a'));
+          var owners = links.map(function(link) {
+            var owner = genericListImageTitleCard(link);
+            return owner && owner.id;
+          });
+          var count = 0, hidden = listCardNodeHidden;
+          listCardNodeHidden = function(node) {
+            count++;
+            return hidden.apply(this, arguments);
+          };
+          try {
+            var main = document.createElement('main');
+            main.innerHTML = '<h1><a id="probe" href="/probe">AI</a></h1>' +
+              '<h2><a href="/other-one">Other first title</a></h2>' +
+              '<h2><a href="/other-two">Other second title</a></h2>' +
+              root.innerHTML;
+            document.body.appendChild(main);
+            var probe = genericListImageTitleCard(main.querySelector('#probe'));
+            main.remove();
+            var beforeMutation = owners.slice();
+            root.querySelector('#project-0 img').hidden = true;
+            var hiddenOwner = genericListImageTitleCard(links[0]);
+            root.querySelector('#project-0 img').hidden = false;
+            var restoredOwner = genericListImageTitleCard(links[0]);
+            return {owners: beforeMutation, aggregateClaim: !!probe, hiddenCalls: count,
+              hiddenOwner: hiddenOwner && hiddenOwner.id, restoredOwner: restoredOwner && restoredOwner.id};
+          } finally {
+            listCardNodeHidden = hidden;
+          }
+        };
+        })(window);
+      JS
+      page.add_script_tag(content: source)
+      before = page.evaluate("document.body.innerHTML")
+      result = page.evaluate("imageTitleSearchProbe()")
+      expect(result.fetch("owners")).to eq(%w[project-0 project-1 project-2])
+      expect(result.fetch("aggregateClaim")).to be(false)
+      expect(result.fetch("hiddenCalls")).to be < 400
+      expect(result.fetch("hiddenOwner")).to be_nil
+      expect(result.fetch("restoredOwner")).to eq("project-0")
+      expect(page.evaluate("document.body.innerHTML")).to eq(before)
+    end
+  end
+
   it "does not let a short nested title claim an aggregate image-card owner" do
     cards = 3.times.map do |index|
       <<~HTML

@@ -74,6 +74,10 @@
             (anchor.matches("[class*='title' i], [class*='name' i]") ||
               !!anchor.closest("h1, h2, h3, h4, [class*='title' i], [class*='name' i]"));
         });
+        if (titleLinks.length !== 1 || titleLinks[0] !== link) {
+          card = card.parentElement;
+          continue;
+        }
         var destinationLinks = Array.from(card.querySelectorAll("a[href]")).filter(function(anchor) {
           if (listCardNodeHidden(anchor)) return false;
           var anchorUrl = materializedHttpUrl(anchor.getAttribute("href"));
@@ -95,8 +99,7 @@
           });
           return sharedClass && !!peer.querySelector("img[src]") && !!peer.querySelector("a[href]");
         });
-        if (titleLinks.length === 1 && titleLinks[0] === link && destinationLinks.length >= 2 &&
-            hasImage && peers && peers.length >= 3) return card;
+        if (destinationLinks.length >= 2 && hasImage && peers && peers.length >= 3) return card;
       }
       card = card.parentElement;
     }
