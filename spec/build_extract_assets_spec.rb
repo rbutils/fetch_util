@@ -1169,6 +1169,20 @@ RSpec.describe "extract asset bundle" do
     )
   end
 
+  it "loads description ownership helpers before their consumers" do
+    source_root = File.join(project_root, "websieve")
+    manifest = File.readlines(File.join(source_root, "manifest.txt"), chomp: true)
+    owner = "extractors/lists/generic/records/outer_card_descriptions.js"
+    expect_manifest_order(manifest, owner, "extractors/lists/description_parts.js",
+                          "extractors/lists/generic/records/flat_extraction.js")
+
+    source = File.read(File.join(source_root, owner))
+    %w[listDescriptionOwnerCard listDescriptionItemValues listDescriptionDuplicateCard
+       listDescriptionRecordClass listDescriptionReferencesRepresented].each do |name|
+      expect(source).to include("function #{name}(")
+    end
+  end
+
   it "keeps Websieve source modules below 300 lines" do
     source_root = File.join(project_root, "websieve")
     manifest = File.readlines(File.join(source_root, "manifest.txt"), chomp: true)
