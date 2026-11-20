@@ -205,6 +205,8 @@ function listItemContextValues(item, primaryUrls, primaryRecordKeys, readTableHe
   var compactMetadata = listCompactMetadataRow(card, item);
   var socialFields = listItemSocialFields(item);
   var ownedMetadata = listOwnedCardMetadataContext(card);
+  var selectedSources = primaryRecordKeys && primaryRecordKeys.recordContext.selectedSources;
+  var headlineMetadata = socialRecordHeadlineMetadata(item, selectedSources);
   var compactSummary = listCompactMetadataFollowingField(
     card,
     compactMetadata,
@@ -212,12 +214,17 @@ function listItemContextValues(item, primaryUrls, primaryRecordKeys, readTableHe
     item.summary
   );
   var imageContext = listSelectedRecordImageContext(item, primaryRecordKeys);
+  var headlineValues = headlineMetadata && [
+    headlineMetadata.hasAuthor ? "" : socialFields.author,
+    headlineMetadata.values.join(" - ")
+  ].filter(Boolean).join(" - ");
   var contextValues = [
     listCompactMetadataRepresents(compactMetadata, item.category) ? "" : item.category,
     item.contextHeading,
     compactSummary ? "" : item.summary,
-    ownedMetadata ? ownedMetadata.values.join(" - ") : socialFields.author,
-    ownedMetadata || listCompactMetadataContains(compactMetadata, socialFields.timeNode) ? "" : socialFields.time,
+    ownedMetadata ? ownedMetadata.values.join(" - ") : headlineValues || socialFields.author,
+    ownedMetadata || headlineMetadata && headlineMetadata.hasDate ||
+      listCompactMetadataContains(compactMetadata, socialFields.timeNode) ? "" : socialFields.time,
     listCompactMetadataContains(compactMetadata, socialFields.scoreNode) ? "" : socialFields.score,
     socialFields.replyCount,
     socialFields.community,

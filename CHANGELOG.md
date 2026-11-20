@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain visible author links and dates owned by article records when their
+  field classes contain “social,” without retaining share or advertising controls.
+
 - Retain visible article records whose topic classes contain “social” without
   retaining independently identified sharing or advertising controls.
 
