@@ -103,6 +103,43 @@
     return null;
   }
 
+  function socialTopicNoiseOwner(node) {
+    var current = node;
+    while (current && current.matches && !current.matches("main, body, html")) {
+      if (listExplicitAdvertisementNode(current) ||
+          current.matches("[data-testid*='share' i], [data-testid*='like' i], [id*='ad-overlay' i], [id*='ad_overlay' i], [id*='announcement-bar' i]")) return true;
+      var classes = Array.from(current.classList || []);
+      if (classes.some(function(name) {
+        // A topic token explains the social substring, not a separate
+        // share/widget or advertisement marker on the same owner.
+        var other = /^tag[-_].*social/i.test(name) ? name.replace(/social/gi, "") : name;
+        return /share|social|rating|vote|like-button|dislike|ad-overlay|ad_overlay|video-ad|adwrapper|ad-wrapper|ad-container|announcement-bar|global-alert/i.test(other);
+      })) return true;
+      current = current.parentElement;
+    }
+    return false;
+  }
+
+  function socialTopicOwnsArticleRecord(node) {
+    var topic = Array.from(node.classList || []).some(function(name) {
+      return /^tag[-_].*social/i.test(name);
+    });
+    if (!topic || socialTopicNoiseOwner(node)) return false;
+    if (node.closest("nav, header, footer, aside, menu, form, details, [role='navigation'], [role='menu'], [role='toolbar']")) return false;
+
+    var records = Array.from(node.querySelectorAll("article"));
+    if (records.length !== 1 || listCardNodeHidden(records[0]) || genericListInteractionOwner(records[0])) return false;
+    var headings = Array.from(records[0].querySelectorAll("h1, h2, h3, h4"));
+    if (headings.length !== 1 || headings[0].closest("article") !== records[0] ||
+        listCardNodeHidden(headings[0])) return false;
+    var link = headings[0].querySelector("a[href]");
+    if (!link || listCardNodeHidden(link) ||
+        link.closest("nav, header, footer, aside, menu, form, details, [role='navigation'], [role='menu'], [role='toolbar']")) return false;
+    var title = normalizeText(link.textContent || "");
+    return title.length >= minimumListTitleLength(title) && !genericListControlText(title) &&
+      !!materializedHttpUrl(link.getAttribute("href"));
+  }
+
   function listNamedSectionLinksNode(node) {
     return [node.id, node.getAttribute("class"), node.getAttribute("data-testid")].some(function(value) {
       return String(value || "").split(/\s+/).some(function(token) {

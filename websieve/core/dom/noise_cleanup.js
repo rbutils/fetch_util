@@ -152,7 +152,8 @@
 
     root.querySelectorAll(SOCIAL_SHARE_AD_SELECTOR).forEach(function(el) {
       var text = normalizeText(el.textContent || "");
-      if (text.length < 120 || /covid|coronavirus|shipping|discount/i.test(text)) el.remove();
+      if ((text.length < 120 || /covid|coronavirus|shipping|discount/i.test(text)) &&
+          !socialTopicOwnsArticleRecord(el)) el.remove();
     });
 
     // Strip Taboola/Outbrain/other ad network containers

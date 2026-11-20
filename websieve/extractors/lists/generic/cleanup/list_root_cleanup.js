@@ -48,6 +48,7 @@
     });
     root.querySelectorAll("section, div, aside, form, ul, ol").forEach(function(el) {
       if (!listChromeNode(el)) return;
+      if (socialTopicOwnsArticleRecord(el)) return;
       var metadataOwner = el.parentElement;
       while (metadataOwner && metadataOwner !== root) {
         if (metadataOwner.__fetchUtilOwnedCardMetadata) return;

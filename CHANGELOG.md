@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain visible article records whose topic classes contain “social” without
+  retaining independently identified sharing or advertising controls.
+
 - Avoid treating carousel pointer-event CSS classes as event listings, preventing
   unnecessary repeated list extraction while retaining ordinary event containers.
 
