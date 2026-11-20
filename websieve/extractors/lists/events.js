@@ -45,10 +45,22 @@
     return eventCards >= 3 || eventLinks >= 4;
   }
 
+  function eventArticleContainer(card) {
+    for (var owner = card.parentElement; owner; owner = owner.parentElement) {
+      var eventClass = Array.prototype.some.call(owner.classList || [], function(name) {
+        var normalized = name.replace(/([a-z\d])([A-Z])/g, "$1-$2");
+        normalized = normalized.replace(/(^|[-_])pointer[-_]events?(?=$|[-_])/ig, "$1");
+        return /event/i.test(normalized);
+      });
+      if (eventClass) return true;
+    }
+    return false;
+  }
+
   function eventCardItems() {
     var items = [];
     var seen = {};
-    var selectors = "[class*='event-card' i], [class*='event-list' i] article, [class*='event' i] article, li[class*='event' i], [data-testid*='event' i]";
+    var selectors = "[class*='event-card' i], [class*='event-list' i] article, li[class*='event' i], [data-testid*='event' i]";
     var records = [];
     var recordsByCard = new Map();
 
@@ -89,6 +101,9 @@
 
     Array.prototype.forEach.call(document.querySelectorAll(selectors), function(card) {
       collectCard(card);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[class*='event' i] article"), function(card) {
+      if (eventArticleContainer(card)) collectCard(card);
     });
     Array.prototype.forEach.call(document.querySelectorAll("a[href*='/e/'], a[href*='tickets-']"), function(link) {
       if (elementSubtreeHidden(link)) return;

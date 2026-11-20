@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Avoid treating carousel pointer-event CSS classes as event listings, preventing
+  unnecessary repeated list extraction while retaining ordinary event containers.
+
 - Retain populated numeric fragment targets in source-owned indexed plays when
   their plain text runs can preserve the surrounding dialogue intact.
 
