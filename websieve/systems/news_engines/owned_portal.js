@@ -39,12 +39,16 @@ function declaredNewsPortalContext(metadata) {
 function declaredNewsPortalContent(metadata) {
   var context = declaredNewsPortalContext(metadata);
   if (!context) return null;
+  var tickers = declaredPortalAdjacentTickers(context.root);
   var content = docsContentForNode(metadata, context.root, {
     title: context.title, hostAware: false, focusFragment: false,
     pruneSourceVisibility: true, preserveAuthoredSections: true, preserveCleanedRoot: true,
     preserveMaterializedCollection: true,
     prepareRoot: function(root) { root.setAttribute("data-fetchutil-page-overview", "true"); },
-    rewriteRoot: function(root) { materializeDeclaredArticleMedia(root, true); }
+    rewriteRoot: function(root) {
+      materializeDeclaredArticleMedia(root, true);
+      appendDeclaredPortalTickers(root, tickers);
+    }
   });
   if (!content) return null;
   content.title = context.title;

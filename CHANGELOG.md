@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Retain visible active breaking-news reporting adjacent to a declared news
+  portal's main content without including inactive slides or sharing controls.
+
 - Retain visible author links and dates owned by article records when their
   field classes contain “social,” without retaining share or advertising controls.
 
