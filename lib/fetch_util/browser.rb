@@ -77,7 +77,11 @@ module FetchUtil
         default_opts["headless"] = "new"
         default_opts["enable-automation"] = false # override Ferrum default
       end
-      @browser_options = immutable_browser_option(default_opts.merge(browser_options || {}))
+      merged_options = default_opts.merge(browser_options || {})
+      unless merged_options.key?("js-flags") || merged_options.key?(:"js-flags")
+        merged_options["js-flags"] = "--optimize-for-size"
+      end
+      @browser_options = immutable_browser_option(merged_options)
       @navigator_patch = build_navigator_patch
       @ferrum = nil
       @pending_shutdown = nil

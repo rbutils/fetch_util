@@ -139,6 +139,35 @@ RSpec.describe FetchUtil::Browser do
     browser&.quit
   end
 
+  it 'forwards the size policy and preserves explicit JavaScript flags in Ferrum argv' do
+    cases = [
+      [{}, ['--js-flags=--optimize-for-size']],
+      [{ 'js-flags' => '--caller' }, ['--js-flags=--caller']],
+      [{ 'js-flags': '--symbol' }, ['--js-flags=--symbol']],
+      [{ 'js-flags' => nil }, ['--js-flags']],
+      [{ 'js-flags' => false }, ['--js-flags=false']],
+      [{ 'js-flags' => '' }, ['--js-flags=']],
+      [{ 'js-flags' => '--one', :'js-flags' => '--two' }, ['--js-flags=--one', '--js-flags=--two']]
+    ]
+
+    cases.each do |options, expected|
+      browser = described_class.new(browser_path: '/usr/bin/chromium',
+                                    browser_options: options.merge('proxy-server' => 'http://proxy.example:8080'))
+      ferrum = instance_double(Ferrum::Browser, evaluate_on_new_document: nil, quit: nil)
+      forwarded = nil
+      allow(Ferrum::Browser).to receive(:new) do |**args|
+        forwarded = args
+        ferrum
+      end
+      browser.send(:ensure_browser)
+      command = Ferrum::Browser::Command.build(Ferrum::Browser::Options.new(forwarded), '/tmp/fetch-util-profile')
+      argv = command.to_a
+      expect(argv.grep(/\A--js-flags(?:=|\z)/)).to eq(expected)
+      expect(argv).to include('--proxy-server=http://proxy.example:8080')
+      browser.quit
+    end
+  end
+
   it 'owns cyclic browser option containers' do
     nested = {}
     nested['self'] = nested

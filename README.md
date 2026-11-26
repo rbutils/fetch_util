@@ -138,6 +138,11 @@ For article results, `description` exposes declared page metadata independently 
 - `accept_language:` override request language headers
 - `browser_path:` explicit Chromium path
 
+Library-created Chromium defaults to `--js-flags=--optimize-for-size`, favoring
+lower memory use over execution speed. An explicit `browser_options` string or
+symbol `js-flags` entry fully overrides this default. Externally supplied browsers
+are not retroactively configured.
+
 `timeout:` is not a whole-fetch deadline: PDF probing, browser navigation and
 stabilization, native extraction, and HTTP fallbacks have distinct existing
 budgets. The extractor retains its minimum 60-second evaluation allowance.
