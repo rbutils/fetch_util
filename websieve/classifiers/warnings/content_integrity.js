@@ -61,8 +61,10 @@
     if (!challengeType && !interstitialType && keywords.length >= 2 && !queryListPage && !docsLike && !courtNumberCasePath(safeDecodeURI(location.pathname || "").toLowerCase()) && !legalCaseContext(title, body)) {
       // Skip slug-keyword mismatch check when extracted body is predominantly non-Latin script
       // (e.g. Devanagari, Bengali, CJK) since URL slugs are typically ASCII transliterations
-      var latinChars = (body.match(/[a-zA-Z]/g) || []).length;
-      var totalChars = body.replace(/\s/g, "").length;
+      // Markdown destinations can overwhelm the script of the visible prose.
+      var scriptText = normalizeText((content && content.textContent) || body);
+      var latinChars = (scriptText.match(/[a-zA-Z]/g) || []).length;
+      var totalChars = scriptText.replace(/\s/g, "").length;
       var latinRatio = totalChars > 0 ? latinChars / totalChars : 1;
       if (latinRatio > 0.25) {
         // Normalize both slug keywords and content by stripping diacritics so

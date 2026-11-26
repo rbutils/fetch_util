@@ -5,6 +5,57 @@ require 'nokogiri'
 RSpec.describe 'FetchUtil NetEase News extractor integration' do
   include_context 'extractor integration helpers'
 
+  it 'ignores Latin link destinations when checking the script of Chinese reporting' do
+    paragraphs = Array.new(4) do
+      '<p>记者表示，这项研究记录了当地居民的生活变化，并解释相关部门如何开展调查和保护工作。</p>'
+    end.join
+    destination = "https://references.example/#{"long-latin-destination-" * 12}"
+    html = <<~HTML
+      <html lang="zh"><head><title>当地居民生活变化调查报告</title></head>
+      <body><article><h1>当地居民生活变化调查报告</h1>
+      #{paragraphs}<p>有关部门发布的<a href="#{destination}">完整报告</a>说明调查结果。</p>
+      </article></body></html>
+    HTML
+
+    extract_from_url('https://publication.example/news/article/L8TIBH5N000189FH.html', html) do |payload|
+      expect(payload['markdown']).to include(destination, '当地居民')
+      expect_warnings(payload, exclude: ['url_content_mismatch'])
+    end
+  end
+
+  it 'retains slug and language mismatch warnings for Latin reporting' do
+    paragraphs = Array.new(4) do
+      '<p>The researchers published detailed findings about coastal bird migration and described the observations in their report.</p>'
+    end.join
+    html = <<~HTML
+      <html><head><title>Coastal bird migration</title></head>
+      <body><article><h1>Coastal bird migration</h1>#{paragraphs}</article></body></html>
+    HTML
+
+    extract_from_url('https://publication.example/space/rocket-launch.html', html) do |payload|
+      expect_warnings(payload, include: ['url_content_mismatch'])
+    end
+
+    extract_from_url('https://publication.example/fr/reportage/observations', html) do |payload|
+      expect_warnings(payload, include: ['url_content_mismatch'])
+    end
+  end
+
+  it 'still checks mismatched slugs when mixed-script reporting contains substantial Latin text' do
+    paragraphs = Array.new(4) do
+      '<p>研究报告说明 observations of migrating coastal birds and measurements recorded by the research team.</p>'
+    end.join
+    html = <<~HTML
+      <html><head><title>Coastal bird migration</title></head>
+      <body><article><h1>Coastal bird migration</h1>#{paragraphs}</article></body></html>
+    HTML
+
+    extract_from_url('https://publication.example/space/rocket-launch/mission-control.html', html) do |payload|
+      expect(payload['markdown']).to include('研究报告', 'migrating coastal birds')
+      expect_warnings(payload, include: ['url_content_mismatch'])
+    end
+  end
+
   it 'extracts 163.com article bodies without related recommendation lists' do
     html = <<~HTML
       <html lang="zh-CN">
