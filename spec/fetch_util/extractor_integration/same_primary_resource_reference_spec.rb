@@ -90,10 +90,10 @@ RSpec.describe 'Independently labelled same-primary resource references' do
          "https://resources.example.test/guide-#{number}", primary, "https://resources.example.test/data-#{number}"]
       end
       expected_headings = (1..6).map do |number|
-        ["Published research report #{number}", "https://publication.example.test/reports/#{number}"]
+        ["report-#{number}", "Published research report #{number}", "https://publication.example.test/reports/#{number}"]
       end
       expect(markdown.scan(%r{\]\((https?://[^)]+)\)}).flatten).to eq(expected_destinations)
-      expect(markdown.scan(/^### \[([^\]]+)\]\(([^)]+)\)$/)).to eq(expected_headings)
+      expect(markdown.scan(%r{^### <a id="([^"]+)"></a>\[([^\]]+)\]\(([^)]+)\)$})).to eq(expected_headings)
       expect(markdown.scan(/!\[([^\]]+)\]\(([^)]+)\)/)).to eq((1..6).map do |number|
         ["Report illustration #{number} Published research report #{number}",
          "https://publication.example.test/images/report-#{number}.png"]

@@ -88,7 +88,7 @@ Temporal application')
       expect(payload['contentType']).to eq('article')
       expect(payload['legalProvision']).to be(true)
       expect(payload['warnings']).not_to include('truncated_content')
-      expect(markdown).to start_with('# 17 U.S. Code § 107')
+      expect(markdown).to start_with("<span id=\"page_title\"></span>\n\n# 17 U.S. Code § 107")
       expect(markdown).to include('Notwithstanding the provisions of sections 106 and 106A')
       expect(markdown).to include('the purpose and character of the use')
       clauses = [

@@ -108,7 +108,7 @@ RSpec.describe 'FetchUtil scientific record extraction' do
 
       expect(payload['contentType']).to eq('article')
       expect(payload['hostAware']).to eq(true)
-      expect(markdown).to start_with('# EGFR epidermal growth factor receptor')
+      expect(markdown).to start_with("<span id=\"gene-name\"></span>\n\n# EGFR epidermal growth factor receptor")
       expect(markdown).to include('Official Symbol')
       expect(markdown).to include('The protein encoded by this gene is a transmembrane glycoprotein')
       expect(markdown).to include('Genomic context')
@@ -335,7 +335,7 @@ RSpec.describe 'FetchUtil scientific record extraction' do
 
       expect(payload['contentType']).to eq('article')
       expect(payload['hostAware']).to eq(true)
-      expect(markdown).to start_with('# Water')
+      expect(markdown).to start_with("<span id=\"Top\"></span>\n\n# Water")
       expect(markdown).to include('Formula')
       expect(markdown).to include('H2O')
       expect(markdown).to include('Molecular weight')
