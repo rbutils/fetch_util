@@ -23,8 +23,9 @@ RSpec.describe 'Physical headerless table data roles' do
   end
 
   def markdown_table_rows(markdown)
-    markdown.lines.select { |line| line.lstrip.start_with?('|') }
-                  .map { |line| line.strip.split('|', -1)[1...-1].map(&:strip) }
+    markdown.lines
+            .select { |line| line.lstrip.start_with?('|') }
+            .map { |line| line.strip.split('|', -1)[1...-1].map(&:strip) }
   end
 
   def headerless_table_probe(table)
