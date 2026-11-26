@@ -891,10 +891,11 @@ RSpec.describe "extract asset bundle" do
     dominance_path = "classifiers/list_pages/dominance.js"
     card_evidence_path = "extractors/lists/generic/records/card_evidence.js"
     duplicate_metadata_path = "extractors/lists/generic/records/duplicate_record_metadata.js"
+    outer_descriptions_path = "extractors/lists/generic/records/outer_card_descriptions.js"
     flat_extraction_path = "extractors/lists/generic/records/flat_extraction.js"
     record_fallback_path = "extractors/lists/generic/sections/record_section_fallback.js"
     section_discovery_path = "extractors/lists/generic/sections/section_discovery.js"
-    sources = [ownership_path, renderer_path, dominance_path, card_evidence_path, duplicate_metadata_path,
+    sources = [ownership_path, renderer_path, dominance_path, card_evidence_path, duplicate_metadata_path, outer_descriptions_path,
                flat_extraction_path, record_fallback_path, section_discovery_path].to_h do |path|
       [path, File.read(File.join(source_root, path))]
     end
@@ -924,7 +925,7 @@ RSpec.describe "extract asset bundle" do
     expect(File.read(File.join(source_root, linked_media_path))).to include("listExplicitAdvertisementOwner(row)")
     expect(sources.fetch(dominance_path)).to include("listExplicitAdvertisementOwner(link)")
     expect(sources.fetch(ownership_path)).not_to include("function genericListPresentationCardNode")
-    [renderer_path, dominance_path, card_evidence_path, flat_extraction_path, record_fallback_path,
+    [renderer_path, dominance_path, card_evidence_path, outer_descriptions_path, flat_extraction_path, record_fallback_path,
      section_discovery_path].each do |consumer_path|
       expect(manifest.index(ownership_path)).to be < manifest.index(consumer_path)
     end
@@ -953,7 +954,7 @@ RSpec.describe "extract asset bundle" do
       expect(manifest.index(duplicate_metadata_path)).to be < manifest.index(consumer_path)
     end
     expect(sources.fetch(duplicate_metadata_path)).to include("function mergeDuplicateRecordAuthorContext")
-    expect(sources.fetch(flat_extraction_path)).to include("closestGenericListCard(node)")
+    expect(sources.fetch(outer_descriptions_path)).to include("closestGenericListCard(node)")
     expect(sources.fetch(section_discovery_path)).to include(
       "customSelector || genericListCardSelector()",
       "allCards.filter(genericListCardBoundary)",
@@ -1493,6 +1494,7 @@ RSpec.describe "extract asset bundle" do
         classifiers/list_pages/ownership/homepage_landing.js
       ], "classifiers/list_pages/context.js"],
       ["classifiers/list_pages/card_ownership.js", %w[
+        classifiers/list_pages/record_metadata.js
         extractors/lists/generic/sections/editorial_asides.js
         extractors/lists/generic/sections/homepage_information_asides.js
         extractors/lists/generic/sections/homepage_featured_resources.js
@@ -1515,6 +1517,7 @@ RSpec.describe "extract asset bundle" do
         markdown/lists/list_media_context.js
         markdown/lists/list_supplemental.js
         markdown/lists/legacy_table_records.js
+        markdown/lists/list_item_identity.js
         markdown/lists/lists.js
       ], "markdown/inventory.js"],
       ["core/docs_cleanup/engines.js", %w[
@@ -1587,6 +1590,7 @@ RSpec.describe "extract asset bundle" do
         extractors/article/fallback/ownership/content/selected_article_lead.js
         extractors/article/fallback/fallback_excerpt.js
         extractors/article/fallback/resources/linked_sections.js
+        extractors/article/fallback/ownership/list_material/physical_sections.js
         extractors/article/fallback/section_ownership.js
         extractors/article/fallback/high_confidence_content.js
         extractors/article/fallback/content_cleanup.js
