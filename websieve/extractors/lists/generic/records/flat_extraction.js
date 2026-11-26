@@ -222,8 +222,7 @@
     Object.defineProperty(candidates, "__fetchUtilSupportingLinks", { value: context.supportingLinks });
     Object.defineProperty(candidates, "__fetchUtilFallbackContext", { value: {
       supportingLinks: context.supportingLinks,
-      coveredRecordTables: allRecordsTableOwned ? dataTables : [],
-      fallbackCardText: context.fallbackCardText
+      coveredRecordTables: allRecordsTableOwned ? dataTables : []
     } });
     Object.defineProperty(candidates, "__fetchUtilRepeatedRecordByLink", { value: repeatedRecordByLink });
     return candidates;

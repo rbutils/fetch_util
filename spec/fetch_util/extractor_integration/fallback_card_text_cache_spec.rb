@@ -73,11 +73,11 @@ RSpec.describe "Fallback headline card text" do
     end
   end
 
-  it "reuses card text between the two scans but not across independent scans" do
+  it "rechecks card text between scans and across independent scans" do
     with_fallback_card_text_probe do |page|
       result = page.evaluate("fallbackCardTextProbe('ordinary')")
       expect(result.fetch("firstCalls")).to be > 0
-      expect(result.fetch("secondCalls")).to eq(0)
+      expect(result.fetch("secondCalls")).to be > 0
       expect(result.fetch("cached")).to eq(result.fetch("independent"))
       expect(result.fetch("cached").map { |item| item.fetch("url") }).to include(
         *%w[one two three].map { |name| "https://publisher.example.test/#{name}" }
