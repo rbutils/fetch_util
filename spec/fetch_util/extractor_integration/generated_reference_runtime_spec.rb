@@ -157,31 +157,43 @@ RSpec.describe 'Generated technical reference runtime', :integration do
   it 'declines conflicting, incomplete, foreign and unbounded framework owners' do
     with_url_page('https://reference.example.test/commands/', generated_reference_page) do |page|
       inject_standalone_extractor(page)
-      result = page.evaluate(<<~JS)
-        (() => {
-          const before = document.body.innerHTML, article = document.querySelector('article');
-          const canonical = document.querySelector('link[rel=canonical]'), generator = document.querySelector('meta[name=generator]');
-          const site = document.querySelector('#site-declaration'), originalSite = site.textContent;
-          const probe = () => { const task = #{FetchUtil::Extractor.new.__send__(:owned_preparation_call)}; const owned = task.owned; task.dispose(); return owned; };
-          const values = [probe()];
-          const foreignSite = JSON.parse(originalSite); foreignSite.url = 'https://foreign.example.test';
-          site.textContent = JSON.stringify(foreignSite); values.push(probe()); site.textContent = originalSite;
-          canonical.href = 'https://foreign.example.test/commands/'; values.push(probe()); canonical.href = location.href;
-          generator.content = 'Other generator'; values.push(probe()); generator.content = 'mkdocs-1.6.1';
-          article.hidden = true; values.push(probe()); article.hidden = false;
-          const outside = document.createElement('p'); outside.textContent = 'Separate published reporting.';
-          document.body.appendChild(outside); values.push(probe()); outside.remove();
-          const competing = document.createElement('article'); competing.textContent = 'Another independent article.';
-          document.querySelector('main').appendChild(competing); values.push(probe()); competing.remove();
-          const declarations = document.createElement('script'); declarations.type = 'application/ld+json';
-          declarations.textContent = JSON.stringify({'@type':'NewsArticle', headline:'Another current report'});
-          document.head.appendChild(declarations); values.push(probe()); declarations.remove();
-          values.push(probe());
-          return {values, unchanged: before === document.body.innerHTML};
-        })()
-      JS
-      expect(result.fetch('values')).to eq([true, false, false, false, false, false, false, false, true])
-      expect(result.fetch('unchanged')).to be(true)
+      before = page.evaluate('document.body.innerHTML')
+      preparation = FetchUtil::Extractor.new.__send__(:owned_preparation_call)
+      mutations = [
+        '',
+        "const node = document.querySelector('#site-declaration'), old = node.textContent; " \
+          "const site = JSON.parse(old); site.url = 'https://foreign.example.test'; " \
+          'node.textContent = JSON.stringify(site); restore = () => { node.textContent = old; };',
+        "const node = document.querySelector('link[rel=canonical]'), old = node.href; " \
+          "node.href = 'https://foreign.example.test/commands/'; restore = () => { node.href = old; };",
+        "const node = document.querySelector('meta[name=generator]'), old = node.content; " \
+          "node.content = 'Other generator'; restore = () => { node.content = old; };",
+        "const node = document.querySelector('article'); node.hidden = true; restore = () => { node.hidden = false; };",
+        "const node = document.createElement('p'); node.textContent = 'Separate published reporting.'; " \
+          'document.body.appendChild(node); restore = () => node.remove();',
+        "const node = document.createElement('article'); node.textContent = 'Another independent article.'; " \
+          "document.querySelector('main').appendChild(node); restore = () => node.remove();",
+        "const node = document.createElement('script'); node.type = 'application/ld+json'; " \
+          "node.textContent = JSON.stringify({'@type':'NewsArticle', headline:'Another current report'}); " \
+          'document.head.appendChild(node); restore = () => node.remove();',
+        ''
+      ]
+      values = mutations.map do |mutation|
+        page.evaluate(<<~JS)
+          (() => {
+            let restore = () => {};
+            #{mutation}
+            try {
+              const task = #{preparation};
+              const owned = task.owned;
+              task.dispose();
+              return owned;
+            } finally { restore(); }
+          })()
+        JS
+      end
+      expect(values).to eq([true, false, false, false, false, false, false, false, true])
+      expect(page.evaluate('document.body.innerHTML')).to eq(before)
     end
   end
 end
