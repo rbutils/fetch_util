@@ -76,6 +76,10 @@ module FetchUtil
           error = details && details["exception"]
           error ||= result if result.is_a?(Hash)
           error ||= { "className" => "Error", "description" => details && details["text"] }
+          if Ferrum::JavaScriptError.instance_method(:initialize).arity == 1
+            raise Ferrum::JavaScriptError, (details || {}).merge("exception" => error)
+          end
+
           raise Ferrum::JavaScriptError.new(error, details && details["stackTrace"])
         end
 

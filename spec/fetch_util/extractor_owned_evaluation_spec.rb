@@ -110,8 +110,18 @@ RSpec.describe FetchUtil::Extractor::OwnedEvaluation do
       objectId: 'owned-task',
       functionDeclaration: 'function() { return this.finish(); }',
       returnByValue: true
-    ).and_return({ 'exceptionDetails' => { 'text' => 'render failure', 'exception' => { 'description' => 'render failure' } } })
-    expect { evaluation.call }.to raise_error(Ferrum::JavaScriptError, /render failure/)
+    ).and_return(
+      'exceptionDetails' => {
+        'text' => 'render failure',
+        'exception' => { 'className' => 'TypeError', 'description' => 'render failure' },
+        'stackTrace' => { 'callFrames' => [{ 'functionName' => 'render' }] }
+      }
+    )
+    expect { evaluation.call }.to raise_error(Ferrum::JavaScriptError) { |error|
+      expect(error.message).to include('render failure')
+      expect(error.class_name).to eq('TypeError')
+      expect(error.stack_trace).to eq('callFrames' => [{ 'functionName' => 'render' }])
+    }
     expect(calls.last.first).to eq('Runtime.releaseObjectGroup')
   end
 
