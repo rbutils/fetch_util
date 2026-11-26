@@ -154,9 +154,14 @@
     if (!headingLink && !namedCard && !cardOwnedNodes(card, "p, [class*='summary'], [class*='description'], [class*='excerpt'], time, img[alt]:not([alt=''])").length) return null;
     var link = headingLink;
     if (!link) {
+      var bestScore;
       link = links.reduce(function(best, anchor) {
         var candidate = listLinkCandidate(anchor, card, context, true);
-        return candidate && (!best || candidate.rankScore > best.rankScore) ? anchor : best;
+        if (candidate && (!best || candidate.rankScore > bestScore)) {
+          bestScore = candidate.rankScore;
+          return anchor;
+        }
+        return best;
       }, null);
     }
     if (!link && options && options.ancestorLink) link = card.closest("a[href]");
