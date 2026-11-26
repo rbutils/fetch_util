@@ -37,14 +37,15 @@ RSpec.describe FetchUtil::Browser do
             'origQueryType' => path == '/function' ? 'function' : 'string',
             'webdriver' => nil, 'errors' => []
           ), "#{path}: #{state.inspect}"
-          permissions = page.evaluate(<<~JS)
-            async function() {
-              const geo = await navigator.permissions.query({name: 'geolocation'});
-              const notifications = await navigator.permissions.query({name: 'notifications'});
-              return {geo: geo.state, notifications: notifications.state, expected: Notification.permission};
-            }
+          permissions = page.evaluate_async(<<~JS, 5)
+            const done = arguments[arguments.length - 1];
+            Promise.all([
+              navigator.permissions.query({name: 'geolocation'}),
+              navigator.permissions.query({name: 'notifications'})
+            ]).then(([geo, notifications]) => {
+              done({geo: geo.state, notifications: notifications.state, expected: Notification.permission});
+            });
           JS
-          warn "origQuery evidence #{path}: #{state.inspect}; permissions: #{permissions.inspect}"
           expect(%w[granted denied prompt]).to include(permissions['geo']), "#{path}: #{permissions.inspect}"
           expect(permissions['notifications']).to eq(permissions['expected']), "#{path}: #{permissions.inspect}"
         end
