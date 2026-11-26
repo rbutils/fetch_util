@@ -4,6 +4,7 @@ require 'spec_helper'
 
 RSpec.describe 'FetchUtil extractor integration - generic reference docs systems' do
   include_context 'extractor integration helpers'
+  include_context 'isolated extractor browser'
   include_context 'literal title heading assertions'
 
   it "extracts python docs with title-first output and fenced code blocks" do

@@ -3,6 +3,7 @@ require "support/extractor_integration_helpers"
 
 RSpec.describe FetchUtil::Extractor do
   include_context "extractor integration helpers"
+  include_context "isolated extractor browser"
 
   def main_fallback_primary
     paragraphs = Array.new(4) do |index|

@@ -38,6 +38,12 @@ RSpec.configure do |config|
   end
 end
 
+RSpec.shared_context 'isolated extractor browser' do
+  after(:example) do
+    FetchUtil::ExtractorIntegrationResources.close(RSpec.configuration)
+  end
+end
+
 RSpec.shared_context 'extractor integration helpers' do
   def fixture_contents(path)
     cache = RSpec.configuration.instance_variable_get(:@fetch_util_fixture_contents) ||

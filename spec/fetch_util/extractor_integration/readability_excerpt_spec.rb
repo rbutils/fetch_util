@@ -2,6 +2,7 @@
 
 RSpec.describe 'Readability article excerpts' do
   include_context 'extractor integration helpers'
+  include_context 'isolated extractor browser'
 
   def readability_excerpt_source
     root = File.expand_path('../../..', __dir__)

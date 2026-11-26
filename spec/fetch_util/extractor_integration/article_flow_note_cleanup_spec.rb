@@ -4,6 +4,7 @@ require 'spec_helper'
 
 RSpec.describe 'FetchUtil generic article flow-note cleanup' do
   include_context 'extractor integration helpers'
+  include_context 'isolated extractor browser'
 
   def extract_without_source_mutation(url, html)
     with_url_page(url, html) do |page|

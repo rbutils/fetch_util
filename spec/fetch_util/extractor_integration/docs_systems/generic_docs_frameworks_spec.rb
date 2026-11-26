@@ -4,6 +4,7 @@ require 'spec_helper'
 
 RSpec.describe 'FetchUtil extractor integration - generic framework docs systems' do
   include_context 'extractor integration helpers'
+  include_context 'isolated extractor browser'
 
   it "preserves real starlight landing cards inside markdown content" do
     html = <<~HTML

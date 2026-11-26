@@ -2,6 +2,7 @@
 
 RSpec.describe 'FetchUtil extractor integration' do
   include_context 'extractor integration helpers'
+  include_context 'isolated extractor browser'
 
   it "extracts hashicorp developer docs through host-aware docs handling" do
     html = <<~HTML

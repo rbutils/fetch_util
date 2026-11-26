@@ -4,6 +4,7 @@ require 'spec_helper'
 
 RSpec.describe 'FetchUtil extractor integration - generic API docs systems' do
   include_context 'extractor integration helpers'
+  include_context 'isolated extractor browser'
 
   it "extracts starlight or stldocs api pages through generic docs-system detection" do
     html = <<~HTML

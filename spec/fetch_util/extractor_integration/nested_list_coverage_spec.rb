@@ -4,6 +4,7 @@ require "support/extractor_integration_helpers"
 
 RSpec.describe "Nested list material coverage" do
   include_context "extractor integration helpers"
+  include_context "isolated extractor browser"
 
   def nested_coverage(extra_count: 2, alter: "")
     root = File.expand_path("../../..", __dir__)

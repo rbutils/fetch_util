@@ -2,6 +2,7 @@
 
 RSpec.describe 'FetchUtil extractor integration' do
   include_context 'extractor integration helpers'
+  include_context 'isolated extractor browser'
 
   it "keeps antora landing card details attached to distinct card links" do
     html = <<~HTML

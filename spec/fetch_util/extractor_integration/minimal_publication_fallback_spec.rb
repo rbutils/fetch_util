@@ -5,6 +5,7 @@ require "support/extractor_integration_helpers"
 
 RSpec.describe "Complete minimal publication ownership" do
   include_context "extractor integration helpers"
+  include_context "isolated extractor browser"
 
   def minimal_publication_record(label, name, href: "/reports/#{label}", hidden: false)
     style = hidden ? ' style="display: none"' : ""

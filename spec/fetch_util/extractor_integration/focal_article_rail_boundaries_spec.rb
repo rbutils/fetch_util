@@ -4,6 +4,7 @@ require 'spec_helper'
 
 RSpec.describe 'generic focal article rail boundaries' do
   include_context 'extractor integration helpers'
+  include_context 'isolated extractor browser'
 
   let(:article_title) { 'Coastal restoration protects three towns' }
 

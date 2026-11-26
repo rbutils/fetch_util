@@ -4,6 +4,7 @@ require 'nokogiri'
 
 RSpec.describe 'FetchUtil extractor integration' do
   include_context 'extractor integration helpers'
+  include_context 'isolated extractor browser'
 
   def expect_payload(payload, content_type: nil, title: nil, includes: [], excludes: [], warnings_include: [], warnings_exclude: [], suspect: nil)
     expect(payload["contentType"]).to eq(content_type) if content_type

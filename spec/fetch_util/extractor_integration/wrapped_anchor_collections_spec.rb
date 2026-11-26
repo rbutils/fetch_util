@@ -4,6 +4,7 @@ require "support/extractor_integration_helpers"
 
 RSpec.describe "Wrapped anchor collections" do
   include_context "extractor integration helpers"
+  include_context "isolated extractor browser"
   include_context "heading record prose"
 
   def wrapped_collection(html)

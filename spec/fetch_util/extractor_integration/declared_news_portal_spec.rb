@@ -2,6 +2,7 @@
 
 RSpec.describe 'FetchUtil physically owned declared news portals' do
   include_context 'extractor integration helpers'
+  include_context 'isolated extractor browser'
 
   def declared_portal_page(organization_description: 'Independent public reporting and source references.', website_description: nil,
                            website_url: 'https://publication.example.test/')
