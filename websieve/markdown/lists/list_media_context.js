@@ -118,7 +118,12 @@ function listSelectedRecordImageContext(item, primaryRecordKeys) {
   var primary = materializedHttpUrl(item.url || "");
   if (!destination || !primary || listCanonicalKey(destination) !== listCanonicalKey(primary)) return null;
   var linkedCover = !headings.length && !!normalizeText(source.textContent) && !!source.querySelector("img[src]");
-  if (!linkedCover) {
+  var matchingStoryMedia = !heading && !!normalizeText(source.textContent) && cardOwnedNodes(card, "a[href] img[src]").filter(function(image) {
+    var link = image.closest("a[href]");
+    var url = link && materializedHttpUrl(link.getAttribute("href"));
+    return url && listCanonicalKey(url) === listCanonicalKey(primary);
+  });
+  if (!linkedCover && !matchingStoryMedia.length) {
     if (!heading || headings.length !== 1 || headings[0] !== heading) return null;
     var headingLinks = Array.from(heading.querySelectorAll("a[href]")).filter(function(link) {
       return !listCardNodeHidden(link);
@@ -131,6 +136,7 @@ function listSelectedRecordImageContext(item, primaryRecordKeys) {
   if (fallback && fallback !== normalizeText(meaningfulMediaText(item.card))) return null;
   var images = cardOwnedNodes(card, "img[src]").filter(function(image) {
     return (!linkedCover || source.contains(image)) && materializedHttpUrl(image.getAttribute("src")) &&
+      (!matchingStoryMedia.length || matchingStoryMedia.indexOf(image) !== -1) &&
       !listNodeWithinClosedDisclosure(image) &&
       !image.closest("pre, code, kbd, samp, button, nav, form, [role='navigation'], [role='toolbar'], [role='button'], [role='tab'], [role='menuitem']");
   });
