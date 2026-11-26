@@ -381,23 +381,27 @@ RSpec.describe 'terminal article link collection cleanup', :extractor_integratio
         </article></main></body></html>
       HTML
 
-      with_url_page("https://example.test/news/control-#{index}", html) do |page|
-        payload, mutations, before, after, removed_markers,
-          source_body, final_body, marked_markers = extract_with_dom_observation(page)
-        expect(payload.fetch('readerMode')).to be(true), name.to_s
-        expect(payload.fetch('hostAware')).to be(false), name.to_s
-        expect(payload.fetch('markdown')).to include(visible_text), name.to_s
-        if name == :credentials
-          expect(payload.fetch('html')).not_to include(href), name.to_s
-        else
-          expect(payload.fetch('html')).to include(href), name.to_s
+      begin
+        with_url_page("https://example.test/news/control-#{index}", html) do |page|
+          payload, mutations, before, after, removed_markers,
+            source_body, final_body, marked_markers = extract_with_dom_observation(page)
+          expect(payload.fetch('readerMode')).to be(true), name.to_s
+          expect(payload.fetch('hostAware')).to be(false), name.to_s
+          expect(payload.fetch('markdown')).to include(visible_text), name.to_s
+          if name == :credentials
+            expect(payload.fetch('html')).not_to include(href), name.to_s
+          else
+            expect(payload.fetch('html')).to include(href), name.to_s
+          end
+          expect(payload.fetch('html')).to include('data-fetchutil-terminal-article-links="forged"') if name == :forged_marker
+          expect(removed_markers).to eq([]), name.to_s
+          expect(marked_markers).to eq([]), name.to_s
+          expect(mutations).to eq([]), name.to_s
+          expect(after).to eq(before), name.to_s
+          expect(final_body).to eq(source_body), name.to_s
         end
-        expect(payload.fetch('html')).to include('data-fetchutil-terminal-article-links="forged"') if name == :forged_marker
-        expect(removed_markers).to eq([]), name.to_s
-        expect(marked_markers).to eq([]), name.to_s
-        expect(mutations).to eq([]), name.to_s
-        expect(after).to eq(before), name.to_s
-        expect(final_body).to eq(source_body), name.to_s
+      ensure
+        FetchUtil::ExtractorIntegrationResources.close(RSpec.configuration)
       end
     end
   end
