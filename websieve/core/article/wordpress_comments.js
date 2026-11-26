@@ -20,6 +20,30 @@
       if (area) area.querySelectorAll("input[name='comment_post_ID'], input[name='postID']").forEach(function(input) {
         ids.push(input.value);
       });
+      if (area) area.querySelectorAll("iframe#jetpack_remote_comment").forEach(function(frame) {
+        var url;
+        var form = frame.closest("form");
+        var areaThreads = area.querySelectorAll(".comment-list, .comments-list, .commentlist, .wp-block-comment-template");
+        if (!form || !area.contains(form) || form.closest("article") !== owner ||
+            form.closest("aside, nav, [role='complementary'], [role='navigation']") ||
+            Array.from(areaThreads).filter(function(candidate) {
+          return !candidate.parentElement.closest(".comment-list, .comments-list, .commentlist, .wp-block-comment-template");
+        }).length !== 1) {
+          ids.push("");
+          return;
+        }
+        try { url = new URL(frame.getAttribute("src"), location.href); } catch (_error) {
+          ids.push("");
+          return;
+        }
+        var declaredIds = url.searchParams.getAll("postid");
+        if (url.origin !== "https://jetpack.wordpress.com" || url.username || url.password ||
+            url.pathname !== "/jetpack-comment/" || declaredIds.length !== 1) {
+          ids.push("");
+          return;
+        }
+        ids.push(declaredIds[0]);
+      });
       if (!ids.length || ids.some(function(id) { return id !== postId; })) return false;
 
       return Array.from(thread.querySelectorAll(
