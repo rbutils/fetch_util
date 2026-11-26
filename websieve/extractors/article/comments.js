@@ -42,6 +42,9 @@
 
   function focalCommentThreadBelongsToArticle(thread, focalOwnership) {
     if (!focalOwnership || !focalOwnership.node) return false;
+    if (focalOwnership.proof === "declared-split-article-regions") {
+      return splitArticleExplicitCommentThread(thread, focalOwnership);
+    }
     var semanticArticle = focalOwnership.proof === "unique-semantic-article-source-identity" &&
       focalOwnership.node.matches("article") && focalOwnership.heading &&
       focalOwnership.node.contains(focalOwnership.heading);

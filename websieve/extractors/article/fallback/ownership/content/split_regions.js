@@ -1,3 +1,32 @@
+function splitArticleExplicitCommentThread(thread, ownership) {
+  var body = ownership.body && ownership.body.sourceNode;
+  if (!body || !thread || thread.contains(body)) return false;
+  var threadArticle = thread.closest("article");
+  if (threadArticle && !commentRecordMarker(threadArticle)) return false;
+  var root = body.parentElement;
+  while (root && root !== document.body && root !== ownership.ownerRoot) {
+    if (sourceOwnershipInChrome(root) || root.matches("article, main")) return false;
+    var bodies = root.querySelectorAll("[class~='article--content'], [class~='article__content'], [data-article-body]");
+    if (bodies.length !== 1 || bodies[0] !== body) return false;
+    var links = Array.from(root.querySelectorAll("a[href]")).filter(function(anchor) {
+      if (body.contains(anchor) || elementVisuallyHidden(anchor) || sourceOwnershipInChrome(anchor) ||
+          anchor.closest("article, nav, aside, form, footer")) return false;
+      var label = [anchor.textContent, anchor.getAttribute("title"), anchor.getAttribute("aria-label")].join(" ");
+      if (!/\b(?:comments?|discussion|komentarz\w*)\b/i.test(label)) return false;
+      var destination;
+      try { destination = new URL(anchor.getAttribute("href"), location.href); } catch (_error) { return false; }
+      if (!destination.hash || sourceOwnershipPageUrl(destination.href) !== sourceOwnershipPageUrl(location.href)) return false;
+      var id;
+      try { id = decodeURIComponent(destination.hash.slice(1)); } catch (_error) { return false; }
+      var targets = Array.from(document.querySelectorAll("[id]")).filter(function(target) { return target.id === id; });
+      return targets.length === 1 && thread.contains(targets[0]) && !elementVisuallyHidden(targets[0]);
+    });
+    if (links.length) return true;
+    root = root.parentElement;
+  }
+  return false;
+}
+
 function sourceOwnedSplitArticleContent(metadata) {
   var declared = focalSourceArticleMetadata();
   if (!declared || declared.typedArticles.length !== 1 || sourceOwnershipHasLiveblogEvidence()) return null;

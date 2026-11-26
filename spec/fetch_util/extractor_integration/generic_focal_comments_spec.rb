@@ -125,4 +125,180 @@ RSpec.describe 'FetchUtil generic focal comment ownership' do
       expect(payload['markdown']).not_to include('List reader', 'does not belong to an individual story')
     end
   end
+
+  it 'preserves the visible discussion explicitly linked from a focal article body across separate page branches' do
+    html = <<~HTML
+      <html><head><title>A public update | Example News</title>
+        <link rel="canonical" href="https://publisher.example/story/public-update">
+        <meta property="og:type" content="article">
+        <meta property="og:title" content="A public update">
+        <script type="application/ld+json">
+          {"@type":"NewsArticle","headline":"A public update","mainEntityOfPage":"https://publisher.example/story/public-update"}
+        </script>
+      </head><body>
+        <div class="publication-header">
+          <div class="article--header"><header><h1>A public update</h1></header></div>
+        </div>
+        <div class="publication-body">
+          <div class="article--content article--content-free">
+            <p>The public update describes the decisions made by the local council and explains
+            how those decisions affect residents. It details the implementation schedule, the
+            public meetings already held, and the next steps for people seeking further information.</p>
+          </div>
+          <div class="physical-article-body">
+            <div class="social-column"><ul><li><a href="#discussion-anchor" title="View comments">Discussion</a></li></ul></div>
+            <div class="article-column"><div class="article--content article--content-paid"><p>Officials said that additional guidance will be published when the work begins,
+            and that residents will be able to follow its progress throughout the coming year.</p></div>
+            </div>
+            <div class="advertising-column">Advertising</div>
+          </div>
+        </div>
+        <div class="other-page-branch"><section class="comments">
+          <span id="discussion-anchor"></span>
+          <section class="oBody"><div class="cRow" itemscope itemtype="https://schema.org/Comment">
+            <span itemprop="author">Visible reader</span><span itemprop="text">This is a visible response to the article.</span>
+            <div class="reply-item" style="display:none"><span>Hidden respondent</span>
+              <p>This hidden reply must never appear in the extracted result.</p></div>
+          </div></section>
+        </section></div>
+        <aside><section class="comments"><div class="comment-item"><span>Sidebar reader</span>
+          <p>This unrelated discussion must remain outside the focal article.</p></div></section></aside>
+      </body></html>
+    HTML
+
+    with_url_page('https://publisher.example/story/public-update', html) do |page|
+      before = page.evaluate('document.body.innerHTML')
+      payload = extract_payload(page, reader_mode: false)
+
+      expect_content_type(payload, 'article')
+      expect(payload['html']).to include('Visible reader', 'This is a visible response')
+      expect(payload['markdown']).to include('Visible reader', 'This is a visible response')
+      expect(payload['html']).not_to include('Hidden respondent', 'Sidebar reader')
+      expect(payload['markdown']).not_to include('Hidden respondent', 'Sidebar reader')
+      expect(page.evaluate('document.body.innerHTML')).to eq(before)
+    end
+  end
+
+  it 'does not attach a thread when a split article links to an ambiguous fragment' do
+    html = <<~HTML
+      <html><head><title>A public update</title>
+        <link rel="canonical" href="https://publisher.example/story/public-update">
+        <script type="application/ld+json">
+          {"@type":"NewsArticle","headline":"A public update","mainEntityOfPage":"https://publisher.example/story/public-update"}
+        </script>
+      </head><body>
+        <div class="article--header"><h1>A public update</h1></div>
+        <div class="physical-article-body">
+          <div class="article--content"><p>The public update describes the local council's decisions,
+            the implementation schedule, the meetings already held, and the next steps for residents
+            seeking additional guidance about the work planned for the coming year.</p></div>
+          <a href="#discussion-anchor">Discussion</a>
+        </div>
+        <div id="discussion-anchor">An unrelated duplicate target</div>
+        <section class="comments"><span id="discussion-anchor"></span>
+          <div class="comment-item"><span>Ambiguous reader</span>
+            <p>This discussion has an ambiguous fragment target.</p></div>
+        </section>
+      </body></html>
+    HTML
+
+    with_url_page('https://publisher.example/story/public-update', html) do |page|
+      before = page.evaluate('document.body.innerHTML')
+      payload = extract_payload(page, reader_mode: false)
+
+      expect_content_type(payload, 'article')
+      expect(payload['markdown']).not_to include('Ambiguous reader', 'ambiguous fragment target')
+      expect(page.evaluate('document.body.innerHTML')).to eq(before)
+    end
+  end
+
+  it 'does not attach a discussion linked only by a separate embedded article' do
+    html = <<~HTML
+      <html><head><title>A public update</title>
+        <link rel="canonical" href="https://publisher.example/story/public-update">
+        <script type="application/ld+json">
+          {"@type":"NewsArticle","headline":"A public update","mainEntityOfPage":"https://publisher.example/story/public-update"}
+        </script>
+      </head><body>
+        <div class="article--header"><h1>A public update</h1></div>
+        <div class="physical-article-body">
+          <div class="article--content"><p>The public update describes the local council's decisions,
+            the implementation schedule, the meetings already held, and the next steps for residents
+            seeking additional guidance about the work planned for the coming year.</p></div>
+          <article><a href="#foreign-discussion">Another story's discussion</a></article>
+        </div>
+        <section class="comments"><span id="foreign-discussion"></span>
+          <div class="comment-item"><span>Foreign reader</span>
+            <p>This response belongs to an entirely different embedded article.</p></div>
+        </section>
+      </body></html>
+    HTML
+
+    with_url_page('https://publisher.example/story/public-update', html) do |page|
+      payload = extract_payload(page, reader_mode: false)
+
+      expect_content_type(payload, 'article')
+      expect(payload['markdown']).not_to include('Foreign reader', 'entirely different embedded article')
+    end
+  end
+
+  it 'does not attach a linked discussion inside a separate article' do
+    html = <<~HTML
+      <html><head><title>A public update</title>
+        <link rel="canonical" href="https://publisher.example/story/public-update">
+        <script type="application/ld+json">
+          {"@type":"NewsArticle","headline":"A public update","mainEntityOfPage":"https://publisher.example/story/public-update"}
+        </script>
+      </head><body>
+        <div class="article--header"><h1>A public update</h1></div>
+        <div class="physical-article-body">
+          <div class="article--content"><p>The public update describes the local council's decisions,
+            the implementation schedule, the meetings already held, and the next steps for residents
+            seeking additional guidance about the work planned for the coming year.</p></div>
+          <a href="#foreign-discussion">Discussion</a>
+        </div>
+        <article><section class="comments"><span id="foreign-discussion"></span>
+          <div class="comment-item"><span>Foreign article reader</span>
+            <p>This response belongs to an entirely different article.</p></div>
+        </section></article>
+      </body></html>
+    HTML
+
+    with_url_page('https://publisher.example/story/public-update', html) do |page|
+      payload = extract_payload(page, reader_mode: false)
+
+      expect_content_type(payload, 'article')
+      expect(payload['markdown']).not_to include('Foreign article reader', 'entirely different article')
+    end
+  end
+
+  it 'does not treat an unrelated fragment link as an article discussion link' do
+    html = <<~HTML
+      <html><head><title>A public update</title>
+        <link rel="canonical" href="https://publisher.example/story/public-update">
+        <script type="application/ld+json">
+          {"@type":"NewsArticle","headline":"A public update","mainEntityOfPage":"https://publisher.example/story/public-update"}
+        </script>
+      </head><body>
+        <div class="article--header"><h1>A public update</h1></div>
+        <div class="physical-article-body">
+          <div class="article--content"><p>The public update describes the local council's decisions,
+            the implementation schedule, the meetings already held, and the next steps for residents
+            seeking additional guidance about the work planned for the coming year.</p></div>
+          <a href="#community">Visit the community</a>
+        </div>
+        <section class="comments"><span id="community"></span>
+          <div class="comment-item"><span>Community reader</span>
+            <p>This is a separate community discussion rather than a response to the report.</p></div>
+        </section>
+      </body></html>
+    HTML
+
+    with_url_page('https://publisher.example/story/public-update', html) do |page|
+      payload = extract_payload(page, reader_mode: false)
+
+      expect_content_type(payload, 'article')
+      expect(payload['markdown']).not_to include('Community reader', 'separate community discussion')
+    end
+  end
 end
