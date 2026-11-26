@@ -42,13 +42,13 @@ module FetchUtil
               window.chrome = { runtime: {}, loadTimes: function(){}, csi: function(){} };
             }
 
-            const origQuery = window.Permissions && Permissions.prototype.query;
-            if (origQuery) {
-              Permissions.prototype.query = function(parameters) {
-                return parameters.name === "notifications"
-                  ? Promise.resolve({ state: Notification.permission })
-                  : origQuery.call(this, parameters);
-              };
+            {
+              const origQuery = window.Permissions && Permissions.prototype.query;
+              if (origQuery) {
+                Permissions.prototype.query = function(parameters) {
+                  return parameters.name === "notifications" ? Promise.resolve({ state: Notification.permission }) : origQuery.call(this, parameters);
+                };
+              }
             }
 
             Object.defineProperty(navigator, "hardwareConcurrency", { get: () => 4 });

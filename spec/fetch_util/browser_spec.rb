@@ -5,6 +5,56 @@ require 'spec_helper'
 RSpec.describe FetchUtil::Browser do
   include_context 'browser spec helpers'
 
+  it 'preserves site origQuery declarations and browser permission queries' do
+    routes = %w[const let var function].to_h do |kind|
+      declaration = kind == 'function' ? "function origQuery() { return 'site'; }" : "#{kind} origQuery = 'site';"
+      value = kind == 'function' ? 'origQuery()' : 'origQuery'
+      ["/#{kind}", <<~HTML]
+        <!doctype html><html><head><title>not executed</title>
+        <script>window.siteErrors = []; window.addEventListener("error", e => window.siteErrors.push(e.message));</script>
+        </head><body><main>Local browser compatibility fixture with visible content.</main>
+        <script>
+          #{declaration}
+          document.title = "site script ran";
+          document.body.dataset.marker = #{value};
+        </script></body></html>
+      HTML
+    end
+    server = LocalAcquisitionServer.new(routes: routes)
+    browser = described_class.new(wait: 0, wait_for_idle: false)
+    begin
+      routes.each_key do |path|
+        browser.with_page(server.url(path)) do |page|
+          state = page.evaluate(<<~JS)
+            ({
+              title: document.title, marker: document.body.dataset.marker || null,
+              origQueryType: typeof origQuery, webdriver: navigator.webdriver ?? null,
+              errors: window.siteErrors
+            })
+          JS
+          expect(state).to eq(
+            'title' => 'site script ran', 'marker' => 'site',
+            'origQueryType' => path == '/function' ? 'function' : 'string',
+            'webdriver' => nil, 'errors' => []
+          ), "#{path}: #{state.inspect}"
+          permissions = page.evaluate(<<~JS)
+            async function() {
+              const geo = await navigator.permissions.query({name: 'geolocation'});
+              const notifications = await navigator.permissions.query({name: 'notifications'});
+              return {geo: geo.state, notifications: notifications.state, expected: Notification.permission};
+            }
+          JS
+          warn "origQuery evidence #{path}: #{state.inspect}; permissions: #{permissions.inspect}"
+          expect(%w[granted denied prompt]).to include(permissions['geo']), "#{path}: #{permissions.inspect}"
+          expect(permissions['notifications']).to eq(permissions['expected']), "#{path}: #{permissions.inspect}"
+        end
+      end
+    ensure
+      browser.quit
+      server.close
+    end
+  end
+
   it 'raises when no browser executable is available' do
     browser = described_class.new(browser_path: nil)
     browser.instance_variable_set(:@browser_path, nil)
@@ -222,6 +272,7 @@ RSpec.describe FetchUtil::Browser do
 
     stub_ferrum_page_creation(ferrum, page)
     allow(browser).to receive(:ensure_browser).and_return(ferrum)
+    allow(page).to receive(:evaluate_on_new_document)
     allow(page).to receive(:headers).and_return(double(set: true))
     allow(page).to receive(:bypass_csp)
     allow(page).to receive(:go_to)
@@ -255,8 +306,25 @@ RSpec.describe FetchUtil::Browser do
     expect(results).to eq([page1, page2])
     expect(Ferrum::Browser).to have_received(:new).once
     expect(ferrum).to have_received(:create_page).twice
+    expect(page1).to have_received(:evaluate_on_new_document).with(browser.send(:navigator_patch)).once
+    expect(page2).to have_received(:evaluate_on_new_document).with(browser.send(:navigator_patch)).once
     expect(page1).to have_received(:close).once
     expect(page2).to have_received(:close).once
+  end
+
+  it 'uses browser-level registration when the page has no registration API' do
+    ferrum = instance_double(Ferrum::Browser)
+    page = instance_double('LegacyFerrumPage')
+    stub_ferrum_page_creation(ferrum, page)
+    stub_page_navigation(page)
+    stub_page_network(page, instance_double('FerrumNetwork', idle?: true))
+    stub_page_evaluate_and_close(page, false)
+    allow(page).to receive(:respond_to?).with(:evaluate_on_new_document).and_return(false)
+    browser = browser_with_idle
+
+    expect { browser.with_page('https://example.com') {} }.not_to raise_error
+    expect(ferrum).to have_received(:evaluate_on_new_document).with(browser.send(:navigator_patch)).once
+    expect(page).not_to have_received(:evaluate_on_new_document)
   end
 
   it 'discards a browser whose navigator setup fails' do
@@ -346,6 +414,7 @@ RSpec.describe FetchUtil::Browser do
     stub_ferrum_page_creation(ferrum, page)
     browser = browser_without_idle
     allow(browser).to receive(:ensure_browser).and_return(ferrum)
+    allow(page).to receive(:evaluate_on_new_document)
     allow(page).to receive(:headers).and_return(double(set: nil))
     allow(page).to receive(:bypass_csp).and_raise(IOError, 'header setup failed')
     allow(page).to receive(:close)
@@ -363,6 +432,7 @@ RSpec.describe FetchUtil::Browser do
     allow(dead).to receive(:evaluate_on_new_document)
     allow(dead).to receive(:create_page).and_return(page)
     allow(dead).to receive(:quit)
+    allow(page).to receive(:evaluate_on_new_document)
     allow(page).to receive(:headers).and_return(double(set: nil))
     allow(page).to receive(:bypass_csp)
     allow(page).to receive(:go_to).and_raise(Ferrum::DeadBrowserError, 'browser disconnected')
@@ -447,6 +517,17 @@ RSpec.describe FetchUtil::Browser do
     end).to eq('recovered')
     expect(browser.instance_variable_get(:@ferrum).pages.length).to eq(pages_after_failure)
     expect(events.map { |event| event[:phase] }.uniq).to include(:browser_launch, :navigation, :stabilization, :cleanup)
+  ensure
+    browser&.quit
+  end
+
+  it 'installs the navigator patch before real page scripts execute' do
+    browser_path = ENV['BROWSER_PATH'] || described_class::BROWSER_CANDIDATES.find { |path| File.executable?(path) }
+    skip 'Chromium is unavailable' if !browser_path && ENV['FETCH_UTIL_ALLOW_MISSING_CHROMIUM'] == '1'
+    browser = described_class.new(browser_path: browser_path, wait: 0, wait_for_idle: false)
+    html = '<script>document.title = String(navigator.webdriver)</script>'
+
+    expect(browser.with_page("data:text/html,#{html}") { |page| page.evaluate('document.title') }).to eq('undefined')
   ensure
     browser&.quit
   end

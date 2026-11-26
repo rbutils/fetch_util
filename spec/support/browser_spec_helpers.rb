@@ -16,6 +16,7 @@ RSpec.shared_context 'browser spec helpers' do
   end
 
   def stub_page_navigation(page, current_url: 'https://example.com')
+    allow(page).to receive(:evaluate_on_new_document)
     allow(page).to receive(:headers).and_return(double(set: true))
     allow(page).to receive(:bypass_csp)
     allow(page).to receive(:go_to)

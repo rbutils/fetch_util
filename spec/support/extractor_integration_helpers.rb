@@ -102,6 +102,8 @@ RSpec.shared_context 'extractor integration helpers' do
         :@fetch_util_extractor_page,
         begin
           page = extractor_browser.create_page
+          runtime = FetchUtil::Browser.new(browser_path: required_browser_path, viewport: { width: 1280, height: 900 })
+          page.evaluate_on_new_document(runtime.send(:navigator_patch)) if page.respond_to?(:evaluate_on_new_document)
           page.bypass_csp
           page
         end

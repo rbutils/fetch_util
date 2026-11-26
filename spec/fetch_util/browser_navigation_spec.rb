@@ -142,8 +142,7 @@ RSpec.describe FetchUtil::Browser do
     page = instance_double('FerrumPage')
 
     stub_ferrum_page_creation(ferrum, page)
-    allow(page).to receive(:headers).and_return(double(set: true))
-    allow(page).to receive(:bypass_csp)
+    stub_page_navigation(page)
     allow(page).to receive(:go_to).and_raise(Ferrum::TimeoutError)
     allow(page).to receive(:current_url).and_return('https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#pod-v1-core')
     stub_page_network(page, network, idle: true, wait_for_idle: true)

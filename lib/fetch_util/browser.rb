@@ -203,6 +203,7 @@ module FetchUtil
       begin
         observation.measure(:setup, attempt: attempt + retries) do
           page = ferrum.create_page
+          page.evaluate_on_new_document(navigator_patch) if page.respond_to?(:evaluate_on_new_document)
           page.headers.set(@default_headers)
           page.bypass_csp
         end
