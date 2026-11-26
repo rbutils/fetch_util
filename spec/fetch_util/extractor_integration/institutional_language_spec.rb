@@ -1,5 +1,6 @@
 require 'spec_helper'
 require 'nokogiri'
+require 'open3'
 
 RSpec.describe 'Institutional language markup ownership' do
   include_context 'extractor integration helpers'
@@ -65,11 +66,31 @@ RSpec.describe 'Institutional language markup ownership' do
       markdown = payload.fetch('markdown')
 
       expect(document.css('li > a[href] > h3').length).to eq(6)
+      rendered_html, stderr, status = Open3.capture3(
+        'python3', '-c',
+        "import sys; from markdown_it import MarkdownIt; print(MarkdownIt('commonmark').enable('table').render(sys.stdin.read()), end='')",
+        stdin_data: markdown
+      )
+      expect(status.success?).to be(true), stderr
+      rendered = Nokogiri::HTML5.fragment(rendered_html)
+      links = rendered.css('a[href]').select { |link| link['href'].start_with?('https://culture.example.test/visit?') }
+      expect(links.length).to eq(6)
+      items = links.map { |link| link.ancestors('li').first }
+      expect(items).not_to include(nil)
+      expect(items.uniq.length).to eq(6)
+      lists = items.map { |item| item.parent if item.parent&.name == 'ul' && item.ancestors('li').empty? }
+      expect(lists).not_to include(nil)
+      expect(lists.uniq.length).to eq(1)
+      expect(lists.first.element_children.select { |child| child.name == 'li' } & items).to eq(items)
       6.times do |index|
-        expect(markdown).to include("[Resource #{index} Highlights](https://culture.example.test/visit?location[]=#{index})")
-        expect(markdown).to include("Complete independent collection information for resource #{index}, with every published detail retained.")
+        link = links.fetch(index)
+        expect(link['href']).to eq("https://culture.example.test/visit?location[]=#{index}")
+        expect(link.at_css('h3').text.gsub(/\s+/, ' ').strip).to eq("Resource #{index} Highlights")
+        expect(link.at_css('p').text.strip).to eq(
+          "Complete independent collection information for resource #{index}, with every published detail retained."
+        )
+        expect(link.at_css('div').text.strip).to eq('Collection hall')
       end
-      expect(markdown).to match(/^[*+-] {1,4}### \[Resource 0 Highlights\]/)
       expect(markdown.scan('Collection hall').length).to eq(6)
       expect(markdown).to include('<span class="language-example" lang="fr">Literal example</span>')
       expect(page.evaluate('document.body.innerHTML')).to eq(before)
