@@ -41,7 +41,7 @@ RSpec.describe "section card score selection" do
               if (owner !== card || receivedContext !== context || unsafe !== true) {
                 throw new Error("candidate arguments changed");
               }
-              calls.push(link ? link.id : null);
+              calls.push(link ? link.id : "no-link");
               if (!link || link.score == null) return null;
               return { rankScore: link.score, evaluation: calls.length };
             };
@@ -74,7 +74,7 @@ RSpec.describe "section card score selection" do
           { "selected" => 1, "evaluation" => 5, "calls" => [0, 1, 2, 3, 1], "nullResult" => false, "ancestorIdentity" => nil },
           { "selected" => 1, "evaluation" => 4, "calls" => [0, 1, 2, 1], "nullResult" => false, "ancestorIdentity" => nil },
           { "selected" => 0, "evaluation" => 3, "calls" => [0, 1, 0], "nullResult" => false, "ancestorIdentity" => nil },
-          { "selected" => nil, "evaluation" => nil, "calls" => [0, 1, nil], "nullResult" => true, "ancestorIdentity" => nil },
+          { "selected" => nil, "evaluation" => nil, "calls" => [0, 1, "no-link"], "nullResult" => true, "ancestorIdentity" => nil },
           { "selected" => "ancestor", "evaluation" => 2, "calls" => [0, "ancestor"], "nullResult" => false, "ancestorIdentity" => true },
           { "selected" => 0, "evaluation" => 1, "calls" => [0], "nullResult" => false, "ancestorIdentity" => nil }
         ]
