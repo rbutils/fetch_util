@@ -4,6 +4,7 @@ require 'spec_helper'
 
 RSpec.describe 'Generated technical reference runtime', :integration do
   include_context 'extractor integration helpers'
+  include_context 'isolated extractor browser'
 
   def generated_reference_page
     sections = (1..160).map do |index|
