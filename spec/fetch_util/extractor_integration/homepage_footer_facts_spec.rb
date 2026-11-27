@@ -103,7 +103,7 @@ RSpec.describe 'Authored homepage footer facts' do
     original, enriched = payloads.map { |payload| payload.fetch('markdown') }
     expect(original).to include('![Independent published work](https://media.publication.example.test/independent-work.jpg)')
     expect(enriched).to include(original)
-    expect(enriched.index('Explore every independent exhibition')).to be < enriched.index(original)
+    expect(enriched.index('Explore every independent exhibition')).to be <= enriched.index('Current exhibitions')
     expect(enriched.index(original) + original.length).to be < enriched.index('Complete published rates')
     expect(footer_markdown_rows(enriched)).to eq(rows)
     expect(enriched.index('Third independent exhibition')).to be < enriched.index('Complete published rates')

@@ -4,11 +4,15 @@
     var outer = current.sourceNode.contains(candidate.sourceNode) ? current : candidate;
     var inner = outer === current ? candidate : current;
     var additionalFooterData = ownedFooterDataGroups(outer.root).length > ownedFooterDataGroups(inner.root).length;
-    if ((!inner.sectionCount && !additionalFooterData) || !outer.sourceNode.contains(inner.sourceNode)) return null;
+    if (!outer.sourceNode.contains(inner.sourceNode)) return null;
     var outerKeys = new Set(outer.items.map(function(item) { return materializedHttpUrl(item.url); }).filter(Boolean));
     var innerKeys = new Set(inner.items.map(function(item) { return materializedHttpUrl(item.url); }).filter(Boolean));
-    if (outerKeys.size < innerKeys.size || (outerKeys.size === innerKeys.size && !additionalFooterData) ||
+    if (outerKeys.size < innerKeys.size ||
         Array.from(innerKeys).some(function(url) { return !outerKeys.has(url); })) return null;
+    var equalCoverage = outerKeys.size === innerKeys.size && !additionalFooterData;
+    if (!equalCoverage && !inner.sectionCount && !additionalFooterData) return null;
+    if (equalCoverage && (!outer.sourceNode.matches("main, [role='main']") ||
+        inner.sourceNode.closest("main, [role='main']") !== outer.sourceNode)) return null;
 
     var sources = outer.items.map(function(item) {
       var url = materializedHttpUrl(item.url);
@@ -29,7 +33,7 @@
     if (!outer.sectionCount) {
       var descriptions = listDescriptionParts(outer.root, outer.items, {
         includeInlineProse: true, preserveTextLengths: true, preserveUnrepresentedText: true,
-        pageTitles: [document.title]
+        pageTitles: []
       });
       outerMarkdown = sectionedListMarkdownWithDescriptions({
         regions: [{ node: outer.root, label: "", cards: outer.items }]
@@ -82,6 +86,9 @@
     var innerMarkdown = inner.sectionMarkdownWithDescription || inner.markdown;
     if (textUnits(inner.root, innerMarkdown).some(function(value) { return !containsText(outerMarkdown, value); }) ||
         linkTokens(innerMarkdown).some(function(link) { return !outerLinks.has(link); })) return null;
+    if (equalCoverage && !textUnits(outer.root, outerMarkdown).some(function(value) {
+      return !containsText(innerMarkdown, value);
+    })) return null;
 
     return Object.assign({}, outer, {
       markdown: outerMarkdown, sectionMarkdownWithDescription: outerMarkdown,

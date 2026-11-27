@@ -103,4 +103,43 @@ RSpec.describe "Nested list material coverage" do
       expect(result.fetch("accepted")).to be false
     end
   end
+
+  it "retains additional main-owned prose for the same records without losing child material" do
+    result = nested_coverage(extra_count: 0, alter: "inner.sectionCount=0;")
+    expect(result.fetch("accepted")).to be true
+    expect(result.fetch("markdown")).to include("Surrounding material terms", "Workshop on C*-algebras")
+  end
+
+  it "does not accept equal coverage if child material or references are lost" do
+    missing_text = nested_coverage(
+      extra_count: 0, alter: "inner.sectionCount=0; outer.root.querySelector('#inner > p').remove();"
+    )
+    expect(missing_text.fetch("accepted")).to be false
+    missing_link = nested_coverage(
+      extra_count: 0,
+      alter: "inner.sectionCount=0; inner.sectionMarkdownWithDescription += '\\n[Required](https://publisher.example/missing)';"
+    )
+    expect(missing_link.fetch("accepted")).to be false
+  end
+
+  it "does not promote an equal-coverage outer root without new material" do
+    result = nested_coverage(
+      extra_count: 0, alter: "inner.sectionCount=0; outer.root.querySelector('main > p').remove();"
+    )
+    expect(result.fetch("accepted")).to be false
+  end
+
+  it "does not promote an equal-coverage non-main ancestor or a child with altered record fields" do
+    non_main = nested_coverage(
+      extra_count: 0, alter: "inner.sectionCount=0; outer.sourceNode=document.body;"
+    )
+    expect(non_main.fetch("accepted")).to be false
+    different_record = nested_coverage(extra_count: 0, alter: <<~JS)
+      inner.sectionCount=0;
+      var item = outer.items.find(function(record) {return record.url.endsWith('/one');});
+      item.card.querySelector('p').textContent = 'Unrelated replacement details.';
+      item.summary = ''; item.detail = ''; item.fields = [];
+    JS
+    expect(different_record.fetch("accepted")).to be false
+  end
 end
