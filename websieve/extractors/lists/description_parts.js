@@ -185,6 +185,8 @@
     root.querySelectorAll(selector + (includeInlineProse ? ", div" : "")).forEach(function(el) {
       if (listLegacyTableRecordOwns(items, el)) return;
       if (listCardNodeHidden(el) || listNodeWithinClosedDisclosure(el)) return;
+      var narrativeRecord = preserveSourceTitle && el.closest("article, li");
+      if (narrativeRecord && root.contains(narrativeRecord) && linkedNarrativeActionCard(narrativeRecord)) return;
       if (outerArticles.covered.has(el) || unselectedRecords.covered.has(el)) return;
       if (informationParts.some(function(part) { return part.node.contains(el); })) return;
       if (figureParts.concat(listParts).some(function(part) { return part.node.contains(el); })) return;
