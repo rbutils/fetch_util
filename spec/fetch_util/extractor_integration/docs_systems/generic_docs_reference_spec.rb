@@ -41,6 +41,32 @@ RSpec.describe 'FetchUtil extractor integration - generic reference docs systems
     end
   end
 
+  it "preserves the language of nested syntax-highlighted code blocks" do
+    html = <<~HTML
+      <html><head><title>Manual reference</title></head>
+      <body><main><h1>Manual reference</h1>
+      <p>These examples demonstrate how to inspect the configured state.</p>
+      <div class="highlight-python"><div class="highlight"><pre>value = 17
+      print(value)</pre></div></div>
+      <div class="highlight-javascript"><div class="highlight"><pre>const result = 23;
+      console.log(result);</pre></div></div>
+      <div class="highlight"><pre>unlabelled content</pre></div>
+      <div class="highlight-text python"><div class="highlight"><pre>plain content</pre></div></div>
+      <div class="highlight-python"><div class="highlight"><pre><code class="language-javascript">explicit();</code></pre></div></div>
+      </main></body></html>
+    HTML
+
+    with_page(html) do |page|
+      markdown = extract(page)["markdown"]
+
+      expect(markdown).to include("```python\nvalue = 17\nprint(value)\n```")
+      expect(markdown).to include("```javascript\nconst result = 23;\nconsole.log(result);\n```")
+      expect(markdown).to include("```\nunlabelled content\n```")
+      expect(markdown).to include("```\nplain content\n```")
+      expect(markdown).to include("```javascript\nexplicit();\n```")
+    end
+  end
+
   it "uses a longer fence than backtick runs inside code" do
     html = <<~HTML
       <html>

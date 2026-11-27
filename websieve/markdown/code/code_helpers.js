@@ -124,6 +124,14 @@
     root.querySelectorAll("pre").forEach(function(pre) {
       var code = pre.querySelector("code") || document.createElement("code");
       var language = code.getAttribute("data-language") || guessCodeLanguage(code) || guessCodeLanguage(pre);
+      var highlight = pre.parentElement;
+      if (!language && highlight && highlight.classList.contains("highlight")) {
+        var wrapper = highlight.parentElement;
+        var languageClass = wrapper && Array.prototype.find.call(wrapper.classList, function(name) {
+          return /^highlight-[a-z0-9_+-]+$/i.test(name);
+        });
+        if (languageClass) language = guessCodeLanguage({ className: languageClass });
+      }
       var replacement = normalizedCodeElement(code.textContent || pre.textContent, language, code.parentNode ? code : pre, true);
       pre.replaceChildren(replacement);
     });
