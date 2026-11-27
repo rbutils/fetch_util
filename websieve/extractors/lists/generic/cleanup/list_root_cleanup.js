@@ -112,6 +112,10 @@
     clone.querySelectorAll("[data-fetch-util-structured-card-field]").forEach(function(node) {
       node.removeAttribute("data-fetch-util-structured-card-field");
     });
+    clone.removeAttribute("data-fetch-util-owned-header-prose");
+    clone.querySelectorAll("[data-fetch-util-owned-header-prose]").forEach(function(node) {
+      node.removeAttribute("data-fetch-util-owned-header-prose");
+    });
     var sourceLinks = contactGroups ? Array.from(root.querySelectorAll("a[href]")) : [];
     var links = Array.from(clone.querySelectorAll("a[href]"));
     if (root.matches("a[href]") && contactGroups) sourceLinks.unshift(root);

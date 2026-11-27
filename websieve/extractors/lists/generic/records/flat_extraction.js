@@ -5,6 +5,10 @@
   function visibleListClone(node, preservedRoots, elementMap, portalRoot) {
     if (!node || listElementHidden(node)) return document.createElement("div");
     var clone = safeDeepClone(node, document);
+    clone.removeAttribute("data-fetch-util-owned-header-prose");
+    clone.querySelectorAll("[data-fetch-util-owned-header-prose]").forEach(function(element) {
+      element.removeAttribute("data-fetch-util-owned-header-prose");
+    });
     if (node.matches && node.matches("table")) tableIndexAnnotateClone(node, clone);
     var eventSources = listImageCollectionEventSources(node);
     var informationAsides = !!(node.querySelector && node.querySelector("aside")) && homepageRootPath();

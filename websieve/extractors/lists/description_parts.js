@@ -235,7 +235,8 @@
           !(preserveSourceTitle && pageHeading && el.tagName === "H1")) return;
        if (!(hasItems && (pageHeading || linkedSectionHeading || inlineProse)) && !(options && options.preserveTextLengths) &&
            !sourceOwnedDescription && (text.length < 30 || text.length > 2000)) return;
-      if (listNoiseText(text) || cookieNoticeText(text) || legalFooterText(text) || weatherModuleText(text)) return;
+      var ownedHeaderProse = el.hasAttribute("data-fetch-util-owned-header-prose");
+      if (!ownedHeaderProse && (listNoiseText(text) || cookieNoticeText(text) || legalFooterText(text) || weatherModuleText(text))) return;
       var links = el.querySelectorAll("a[href]").length;
       var words = text.split(/\s+/).length;
       if (linkedSectionHeading || links <= 1 || (links / words) < 0.3) {

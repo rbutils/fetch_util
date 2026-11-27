@@ -115,7 +115,10 @@
     if (!links.length || !links.every(function(link) {
       var text = normalizeText(link.textContent);
       var url = materializedHttpUrl(link.getAttribute("href"));
-      if (!text || !url || primaryUrls.has(listCanonicalKey(url)) || url.split("#")[0] === location.href.split("#")[0]) return false;
+      var samePage = url && url.split("#")[0] === location.href.split("#")[0];
+      var target = samePage && new URL(url).hash.slice(1);
+      var selfAnchor = target && (node.id === target || link.id === target);
+      if (!text || !url || primaryUrls.has(listCanonicalKey(url)) || (samePage && !selfAnchor)) return false;
       if (genericListControlText(text) || looksLikeFooterLink(text, url)) return false;
       destinations.add(url);
       return true;
@@ -151,6 +154,42 @@
   function unwrapListOwnedHeaders(root) {
     root.querySelectorAll("header").forEach(function(header) {
       if (header.matches("[role='banner'], [role='navigation'], [role='menu'], [role='toolbar']")) return;
+      if (root.matches("main, [role='main']") && header.parentElement === root) {
+        var pageHeadings = Array.from(root.querySelectorAll("h1")).filter(function(heading) {
+          return !listCardNodeHidden(heading) && normalizeText(heading.textContent);
+        });
+        var pageHeading = pageHeadings.length === 1 && pageHeadings[0];
+        if (pageHeading && header.contains(pageHeading) &&
+            !pageHeading.closest("a, nav, form, button, article, aside, li, [role='navigation'], [role='button'], [role='complementary']")) {
+          header.querySelectorAll("p").forEach(function(paragraph) {
+            if (paragraph.closest("figure, blockquote, article, li, pre, code")) return;
+            var text = normalizeText(paragraph.textContent);
+            var links = Array.from(paragraph.querySelectorAll("a[href]"));
+            var remainder = paragraph.cloneNode(true);
+            remainder.querySelectorAll("a[href]").forEach(function(link) { link.remove(); });
+            var accountControls = links.length && !normalizeText(remainder.textContent) && links.every(function(link) {
+              var url = materializedHttpUrl(link.getAttribute("href"));
+              return url && /\/(?:account|login|signin|register)\/?$/i.test(new URL(url).pathname) &&
+                /^(?:account|account control|my account|log ?in|sign ?in|register)$/i.test(normalizeText(link.textContent));
+            });
+            var subscriptionControl = /^subscribe to (?:our |the )?newsletter(?: for updates)?[.!]?$/i.test(text);
+            if (subscriptionControl || cookieNoticeText(text) ||
+                genericListControlText(text) || accountControls) paragraph.remove();
+            else paragraph.setAttribute("data-fetch-util-owned-header-prose", "");
+          });
+          Array.from(header.children).forEach(function(child) {
+            if (child.matches("button") || (child.matches("a") &&
+                (genericListControlText(normalizeText(child.textContent)) ||
+                 /^edit (?:this )?page$/i.test(normalizeText(child.textContent))))) child.remove();
+          });
+          header.querySelectorAll("a[aria-label], a[title]").forEach(function(link) {
+            var label = normalizeText(link.getAttribute("aria-label") || link.getAttribute("title"));
+            if (/^edit (?:this )?page$/i.test(label)) link.remove();
+          });
+          header.replaceWith.apply(header, Array.from(header.childNodes));
+          return;
+        }
+      }
       if (listOwnedHeadingContainer(header)) {
         header.replaceWith.apply(header, Array.from(header.childNodes));
         return;
