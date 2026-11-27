@@ -336,6 +336,18 @@ RSpec.describe "FetchUtil extractor integration - supporting card links" do
     end
   end
 
+  it "keeps short single-link headings in independently wrapped semantic sibling records" do
+    cards = 3.times.map do |index|
+      <<~HTML
+        <div class="wrapper"><article><h3><a href="/records/#{index}">Record #{index}</a></h3></article></div>
+      HTML
+    end.join
+    result = render_supporting_cards(cards)
+    expect(result.fetch("items").map { |item| item.fetch("url") }).to eq(
+      3.times.map { |index| "https://articles.example/records/#{index}" }
+    )
+  end
+
   it "does not let a short nested title claim an aggregate image-card owner" do
     cards = 3.times.map do |index|
       <<~HTML

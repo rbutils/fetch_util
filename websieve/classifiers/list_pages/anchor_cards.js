@@ -117,6 +117,14 @@
 
     function semanticSiblingRecord(card, primary) {
       if (!card.matches("article, li") || !card.parentElement || listCardNodeHidden(card)) return false;
+      function primaryHeading(record) {
+        var rich = genericListPrimaryHeadingLink(record);
+        if (rich) return rich;
+        var links = Array.from(record.querySelectorAll("a[href]"));
+        if (links.length !== 1 || !materializedHttpUrl(links[0].getAttribute("href"))) return null;
+        var heading = links[0].closest("h1, h2, h3, h4");
+        return heading && record.contains(heading) && !listCardNodeHidden(heading) ? links[0] : null;
+      }
       function soleSemanticRecord(branch) {
         var records = branch.matches("article, li") ? [branch] : Array.from(branch.querySelectorAll("article, li")).filter(function(record) {
           var owner = record.parentElement && record.parentElement.closest("article, li");
@@ -124,14 +132,14 @@
         });
         return records.length === 1 ? records[0] : null;
       }
-      if (genericListPrimaryHeadingLink(card) !== primary) return false;
+      if (primaryHeading(card) !== primary) return false;
       var branch = card;
       var parent = branch.parentElement;
       while (parent && !parent.matches("main, body, html, nav, header, footer, menu, form, [role='navigation'], [role='menu'], [role='menubar'], [role='toolbar']")) {
         var hasPeer = Array.from(parent.children).some(function(peer) {
           if (peer === branch || !peer.matches) return false;
           var record = soleSemanticRecord(peer);
-          return !!(record && !listCardNodeHidden(record) && genericListPrimaryHeadingLink(record));
+          return !!(record && !listCardNodeHidden(record) && primaryHeading(record));
         });
         if (hasPeer) return true;
         if (parent.matches("section, aside, [role='region'], [role='complementary']") || soleSemanticRecord(parent) !== card) break;
@@ -162,6 +170,9 @@
     }
     if (!link || !candidateCard || !candidateCard.contains(link) || link === candidateCard) return null;
     if (semanticSiblingRecord(candidateCard, link)) return null;
+    var semanticRecord = link.closest("article, li");
+    if (semanticRecord && semanticRecord !== candidateCard && candidateCard.contains(semanticRecord) &&
+        semanticSiblingRecord(semanticRecord, link)) return null;
     var section = link.closest("section");
     if (section && candidateCard.contains(section) && structuredCardLink(section, false) === link) return null;
     var candidateBoundary = candidateCard.parentElement && cardBoundary(candidateCard);
