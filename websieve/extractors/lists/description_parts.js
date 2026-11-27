@@ -105,7 +105,10 @@
       if (listLegacyTableRecordOwns(items, image)) return false;
       if (!materializedHttpUrl(image.getAttribute("src")) || listCardNodeHidden(image) ||
           listNodeWithinClosedDisclosure(image) ||
-          image.closest("p, blockquote, h1, h2, h3, h4, h5, h6, pre, code, kbd, samp, nav, header, footer, aside, form, button, menu, [role='navigation'], [role='menu'], [role='toolbar'], [role='dialog'], [role='tab'], [role='menuitem']")) return false;
+          image.closest("blockquote, h1, h2, h3, h4, h5, h6, pre, code, kbd, samp, nav, header, footer, aside, form, button, menu, [role='navigation'], [role='menu'], [role='toolbar'], [role='dialog'], [role='tab'], [role='menuitem']")) return false;
+      var paragraph = image.closest("p");
+      if (paragraph && (normalizeText(paragraph.textContent) ||
+          paragraph.querySelector("picture, svg, video, audio, iframe, object, embed, input, button, select, textarea"))) return false;
       if (figures.some(function(part) { return part.node.contains(image); }) || items.some(function(item) {
         return [item.card, item.contentCard, item.sourceNode].some(function(owner) {
           return owner && owner.contains(image);
