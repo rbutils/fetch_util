@@ -91,9 +91,10 @@
   function literalInlinePresentation(code) {
     var descendants = code.querySelectorAll("*");
     return descendants.length > 0 && Array.prototype.every.call(descendants, function(node) {
-      return node.namespaceURI === "http://www.w3.org/1999/xhtml" && /^(?:CODE|SPAN)$/.test(node.nodeName) &&
+      return node.namespaceURI === "http://www.w3.org/1999/xhtml" && /^(?:CODE|SPAN|WBR)$/.test(node.nodeName) &&
         Array.prototype.every.call(node.attributes, function(attribute) {
-          return /^(?:class|style)$/.test(attribute.name);
+          return /^(?:class|style)$/.test(attribute.name) ||
+            (/^data-v-[0-9a-f]+$/.test(attribute.name) && attribute.value === "");
         });
     });
   }

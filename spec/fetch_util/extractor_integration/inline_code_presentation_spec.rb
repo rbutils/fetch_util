@@ -15,6 +15,19 @@ RSpec.describe 'Complete inline code presentation' do
     source.sub('})(window);', "window.inlinePresentationProbe = withComposedDomRead(function(options) { #{body} }); })(window);")
   end
 
+  it 'preserves spaces between framework-decorated code tokens and word breaks' do
+    html = '<p><code data-v-a class="decorated-title"><span data-v-a class="decorator">class</span>' \
+           '<wbr data-v-a><span data-v-a class="empty-token"> </span><wbr data-v-a>' \
+           '<span data-v-a class="identifier">DCDevice</span><wbr data-v-a></code></p>'
+    with_url_page('https://publication.example.test/reference/manual', html) do |page|
+      before = page.evaluate('document.body.innerHTML')
+      FetchUtil::Extractor.new.send(:inject_vendor_assets, page)
+      page.add_script_tag(content: inline_presentation_probe('return markdownFor(document.body.innerHTML, false, true, true);'))
+      expect(page.evaluate('inlinePresentationProbe({})')).to include('`class DCDevice`')
+      expect(page.evaluate('document.body.innerHTML')).to eq(before)
+    end
+  end
+
   it 'retains all literal tokens while omitting presentation descendants from Markdown work' do
     programs = (1..240).map do |number|
       "<p>Published literal #{number}: <code><span class='type'>Root</span><span class='punctuation'>&lt;</span>" \
@@ -107,7 +120,8 @@ RSpec.describe 'Complete inline code presentation' do
            '<code><span title="Published annotation">Annotated token</span></code> ' \
            '<code><span role="term">Semantic token</span></code> ' \
            '<code><a href="/reference">Published reference</a></code> ' \
-           '<code><span data-unit="quantity">Attributed token</span></code></p>'
+           '<code><span data-unit="quantity">Attributed token</span></code> ' \
+           '<code><span data-v-ab="meaningful">Owned token</span><wbr id="break-target"></code></p>'
     with_url_page('https://publication.example.test/reference/manual', html) do |page|
       before = page.evaluate('document.body.innerHTML')
       page.add_script_tag(content: inline_presentation_probe(<<~JS))
@@ -115,9 +129,11 @@ RSpec.describe 'Complete inline code presentation' do
         preserveLiteralInlineCode(root);
         return {identified: !!root.querySelector('code span#target'), annotated: !!root.querySelector('code span[title]'),
           semantic: !!root.querySelector('code span[role]'), reference: !!root.querySelector('code a[href]'),
-          attributed: !!root.querySelector('code span[data-unit]')};
+          attributed: !!root.querySelector('code span[data-unit]'),
+          frameworkValue: !!root.querySelector('code span[data-v-ab="meaningful"]'),
+          breakTarget: !!root.querySelector('code wbr#break-target')};
       JS
-      expect(page.evaluate('inlinePresentationProbe({})').values).to eq([true, true, true, true, true])
+      expect(page.evaluate('inlinePresentationProbe({})').values).to eq([true, true, true, true, true, true, true])
       expect(page.evaluate('document.body.innerHTML')).to eq(before)
     end
   end
