@@ -44,7 +44,7 @@
     resolveLazyImages(root);
     stripUIWidgets(root, { preserveCommentCounts: true });
     stripNavigationLeaks(root);
-    root.querySelectorAll("header, footer, nav, menu, [role='navigation'], [role='menubar'], [role='menu'], [role='toolbar'], [role='banner'], [role='contentinfo']").forEach(function(el) {
+    root.querySelectorAll("header, footer, nav, menu, [role='navigation'], [role='menubar'], [role='menu'], [role='toolbar'], [role='banner'], [role='contentinfo'], [role='listbox']").forEach(function(el) {
       el.remove();
     });
     root.querySelectorAll("section, div, aside, form, ul, ol").forEach(function(el) {

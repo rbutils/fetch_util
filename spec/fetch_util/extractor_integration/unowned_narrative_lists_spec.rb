@@ -58,6 +58,27 @@ RSpec.describe 'Complete unowned narrative lists' do
     end
   end
 
+  it 'retains authored narrative lists on pages without a main landmark' do
+    list = <<~HTML
+      <ul id="instructions">
+        <li>Define independent bytecode instructions and their complete operands.</li>
+        <li>Build a virtual machine that executes every compiled instruction.</li>
+      </ul>
+      <nav><ul><li>Forbidden navigation choice</li><li>Forbidden navigation detail</li></ul></nav>
+      <ul role="listbox"><li>Forbidden selection choice</li><li>Forbidden selection detail</li></ul>
+    HTML
+    document = narrative_list_document(content: list).sub('<body><main>', '<body>').sub('</main></body>', '</body>')
+    document = document.sub('<section class="features"><div class="feature-grid">', '')
+                       .sub('</div></section>', '')
+    observe_narrative_lists(document) do |native, payload|
+      expect(native.css('ul#instructions > li').length).to eq(2), payload.fetch('html')
+      expect(payload.fetch('markdown')).to include(
+        'Define independent bytecode instructions', 'Build a virtual machine'
+      )
+      expect(payload.fetch('markdown')).not_to include('Forbidden navigation', 'Forbidden selection')
+    end
+  end
+
   it 'retains every complete item of an ordinary authored ordered list' do
     list = "<ol id=\"principles\">#{narrative_list_readings.map { |text| "<li><span>#{text}</span></li>" }.join}</ol>"
     observe_narrative_lists(narrative_list_document(content: list)) do |native, payload|

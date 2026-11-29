@@ -47,7 +47,9 @@
     var lists = Array.from(root.querySelectorAll("ol, ul"));
     if (root.matches("ol, ul")) lists.unshift(root);
     return lists.filter(function(list) {
-      if (!list.closest("main, [role='main']") || listCardNodeHidden(list) || listNodeWithinClosedDisclosure(list) ||
+      var ownedByMain = !!list.closest("main, [role='main']");
+      var bodyWithoutMain = root.tagName === "BODY" && !root.querySelector("main, [role='main']");
+      if ((!ownedByMain && !bodyWithoutMain) || listCardNodeHidden(list) || listNodeWithinClosedDisclosure(list) ||
           list.closest("a, table, pre, code, kbd, samp") || listDescriptionListInterface(list)) return false;
       if (list.parentElement && list.parentElement.closest("ol, ul")) return false;
       if (items.some(function(item) {
