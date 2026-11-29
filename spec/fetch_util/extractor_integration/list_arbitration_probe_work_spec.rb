@@ -12,6 +12,14 @@ RSpec.describe 'Read-only list arbitration probe work' do
                  .reject { |line| line.empty? || line.start_with?('#') }
                  .map { |file| File.read(File.join(directory, file)) }.join("\n")
     source.sub('})(window);', <<~JS)
+      window.renderedDocumentLoss = function(html, markdown) {
+        return withComposedDomRead(function() {
+          return sourceOwnedRenderedDocumentListLoss(
+            {contentType: 'article', html: html},
+            {contentType: 'list', markdown: markdown}
+          );
+        })({});
+      };
       window.listProbeWork = function(mode, selectedHtml) {
         return withComposedDomRead(function() {
           var sourceBefore = document.body.outerHTML;
@@ -57,6 +65,28 @@ RSpec.describe 'Read-only list arbitration probe work' do
       };
       })(window);
     JS
+  end
+
+  it 'vetoes only missing visible non-navigation items owned by the selected rendered document' do
+    html = <<~HTML
+      <main><div class="markdown-rendered"><h1>Guide</h1>
+      <ul><li>Published feature retains all details.</li>
+      <li style="display:none">Unpublished feature.</li>
+      <li><a href="/destination">A complete navigation destination</a></li></ul></div></main>
+    HTML
+    selected = '<div class="markdown-rendered"><ul><li>Published feature retains all details.</li>' \
+               '<li>Unpublished feature.</li><li><a href="/destination">A complete navigation destination</a></li></ul></div>'
+    with_url_page('https://docs.example.test/guide', html) do |page|
+      page.add_script_tag(content: list_probe_work_script)
+      before = page.evaluate('document.body.outerHTML')
+      probe = ->(article, candidate) { page.evaluate("renderedDocumentLoss(#{article.to_json}, #{candidate.to_json})") }
+
+      expect(probe.call(selected, 'A complete navigation destination')).to be(true)
+      expect(probe.call(selected, 'Published feature retains all details.')).to be(false)
+      expect(probe.call('<p>Different selected article.</p>', '')).to be(false)
+      expect(probe.call('<ul><li>Published feature retains all details.</li></ul>', '')).to be(false)
+      expect(page.evaluate('document.body.outerHTML')).to eq(before)
+    end
   end
 
   def probe_document(marker)

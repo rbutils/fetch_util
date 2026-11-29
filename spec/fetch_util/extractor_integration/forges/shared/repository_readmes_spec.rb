@@ -3,6 +3,32 @@
 RSpec.describe 'FetchUtil repo host README extraction' do
   include_context 'extractor integration helpers'
 
+  it "retains rendered repository document items when competing with a lossy index" do
+    html = <<~HTML
+      <html><head><title>Cloud project</title></head><body>
+        <main><div class="markdown-rendered">
+          <h1>Cloud project</h1>
+          <p>This project provides personal storage and media streaming with a privacy-focused self-hosted design.</p>
+          <h2><a href="#features">Key features</a></h2>
+          <ul>
+            <li><strong>Personal Cloud Storage:</strong> Organize files securely on your own hardware.</li>
+            <li><strong>Media Streaming:</strong> Play your videos and audio directly from the browser.</li>
+            <li><strong>Private Sharing:</strong> Share selected files while retaining complete control.</li>
+          </ul>
+          <h2><a href="#security">Security</a></h2>
+          <ul><li><strong>Access control:</strong> Restrict each account to its own private data.</li></ul>
+          <p>Install the service locally and review the documentation for configuration details.</p>
+        </div></main>
+      </body></html>
+    HTML
+
+    with_url_page("https://code.example.test/cloud", html) do |page|
+      payload = FetchUtil::Extractor.new.extract(page)
+
+      expect(payload["markdown"]).to include("Personal Cloud Storage", "Media Streaming", "Access control")
+    end
+  end
+
   it "prefers project summary and readme content on generic gitlab instances" do
     html = <<~HTML
       <html>

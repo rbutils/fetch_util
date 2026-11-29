@@ -1,8 +1,41 @@
   function sourceMaterialBlocksListCandidate(content, candidate, metadata) {
     return sourceOwnedArticleProseListLoss(content, candidate) ||
+      sourceOwnedRenderedDocumentListLoss(content, candidate) ||
       sourceOwnedTypedRuntimeDetailListLoss(content, candidate) ||
       listCandidateLosesArticleMaterial(content, candidate) ||
       listCandidateLosesArticleTableMaterial(content, candidate, metadata);
+  }
+
+  function sourceOwnedRenderedDocumentListLoss(content, candidate) {
+    if (!content || !candidate || content.contentType !== "article" || candidate.contentType !== "list" ||
+        !content.html) return false;
+    var rendered = Array.from(document.querySelectorAll(".markdown-rendered, .markdown-body, [data-testid='readme-content']"))
+      .filter(function(node) {
+        return !elementSubtreeHidden(node) && !sourceOwnershipInChrome(node);
+      });
+    if (rendered.length !== 1) return false;
+    var selected = document.createElement("div");
+    selected.innerHTML = content.html;
+    var selectedOwner = selected.querySelector(".markdown-rendered, .markdown-body, [data-testid='readme-content']");
+    if (!selectedOwner) return false;
+    var selectedItems = new Set(Array.from(selectedOwner.querySelectorAll("li")).map(function(item) {
+      return normalizeText(item.textContent || "");
+    }));
+    var markdown = candidate.listArbitrationMarkdown == null ?
+      candidate.markdown || candidate.textContent || "" : candidate.listArbitrationMarkdown;
+    var candidateText = normalizeText(markdown
+      .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
+      .replace(/\[([^\]]*)\]\([^)]+\)/g, "$1")
+      .replace(/[`*_~#>|]/g, " "));
+    return Array.prototype.some.call(rendered[0].querySelectorAll("li"), function(item) {
+      if (elementSubtreeHidden(item) || item.closest("nav, footer, aside, [role='navigation'], [role='menu']")) return false;
+      var text = normalizeText(item.textContent || "");
+      if (!text || !selectedItems.has(text)) return false;
+      var linked = Array.prototype.reduce.call(item.querySelectorAll("a[href]"), function(total, link) {
+        return total + textLength(link);
+      }, 0);
+      return linked < text.length * 0.5 && candidateText.indexOf(text) === -1;
+    });
   }
 
   function productListLosesArticleMaterial(content, candidate, strongArticle, commerceLikePage, metadata) {
