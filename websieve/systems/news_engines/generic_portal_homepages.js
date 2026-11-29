@@ -246,7 +246,7 @@
     var title = leadRoot.hero || (metadata && metadata.title) || document.title || location.hostname;
     var markdownParts = [];
     if (leadRoot.hero) markdownParts.push("# " + leadRoot.hero);
-    var contextDescriptions = homepageLeadContextDescriptions(leadRoot);
+    var contextDescriptions = homepageLeadCompleteContextDescriptions(leadRoot);
     if (metadata && metadata.excerpt &&
         !homepageLeadContextRepresentsDescription(leadRoot, contextDescriptions, metadata.excerpt)) {
       markdownParts.push(metadata.excerpt);

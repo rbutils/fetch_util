@@ -253,6 +253,21 @@
     return descriptions;
   }
 
+  function homepageLeadCompleteContextDescriptions(leadRoot) {
+    var records = listCompleteListRecordParts(leadRoot.root, leadRoot.items);
+    var items = leadRoot.items.filter(function(item) {
+      return !records.some(function(record) {
+        return [item.orderNode, item.sourceNode, item.card].some(function(node) {
+          return node && record.node.contains(node);
+        });
+      });
+    });
+    var descriptions = homepageLeadContextDescriptions({ root: leadRoot.root, items: items });
+    return descriptions.filter(function(part) {
+      return !records.some(function(record) { return record.node.contains(part.node); });
+    }).concat(records);
+  }
+
   function homepageLeadContextRepresentsDescription(leadRoot, descriptions, description) {
     var text = normalizeText(description || "");
     if (!leadRoot || !leadRoot.root || !text) return false;

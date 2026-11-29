@@ -325,4 +325,110 @@ RSpec.describe 'Complete unowned narrative lists' do
     end
   end
 
+  it 'preserves complete independent list-based offer records in source order' do
+    card = <<~HTML
+      <div class="offer">
+        <p>Independent edition</p>
+        <ul><li>Complete independent archive.</li><li>All original observations.</li></ul>
+        <p><a href="/purchase">Get this edition for $29</a></p>
+      </div>
+    HTML
+    document = narrative_list_document(content: card + card)
+               .sub('<body><main>', '<body>')
+               .sub('</main></body>', '</body>')
+               .sub('<section class="features"><div class="feature-grid">', '')
+               .sub('</div></section>', '')
+    observe_narrative_lists(document) do |_native, payload|
+      markdown = payload.fetch('markdown')
+      expect(markdown.scan('Independent edition').length).to eq(2), markdown
+      expect(markdown.scan('Complete independent archive.').length).to eq(2)
+      expect(markdown.scan('Get this edition for $29').length).to eq(2)
+      expect(markdown.scan('https://notebook.example.test/purchase').length).to eq(2)
+      expect(markdown.index('Independent edition')).to be < markdown.index('Complete independent archive.')
+      expect(markdown.index('Complete independent archive.')).to be < markdown.index('Get this edition for $29')
+    end
+  end
+
+  it 'keeps a complete list record between its surrounding source headings' do
+    card = <<~HTML
+      <h2>Before the edition</h2>
+      <div><p>Edition label</p><ul><li>Edition first detail.</li><li>Edition second detail.</li></ul>
+        <p><a href="/edition">Obtain the edition</a></p></div>
+      <div><p>Second edition label</p><ul><li>Second edition first detail.</li><li>Second edition second detail.</li></ul>
+        <p><a href="/second-edition">Obtain the second edition</a></p></div>
+      <h2>After the edition</h2>
+    HTML
+    document = narrative_list_document(content: card)
+               .sub('<body><main>', '<body>')
+               .sub('</main></body>', '</body>')
+               .sub('<section class="features"><div class="feature-grid">', '')
+               .sub('</div></section>', '')
+    observe_narrative_lists(document) do |_native, payload|
+      markdown = payload.fetch('markdown')
+      expect(markdown.index('Before the edition')).to be < markdown.index('Edition label'), markdown
+      expect(markdown.index('Obtain the edition')).to be < markdown.index('After the edition'), markdown
+    end
+  end
+
+  it 'retains a single list record in its source position' do
+    content = <<~HTML
+      <h2>Before the edition</h2>
+      <div><p>Edition label</p><ul><li>Edition first detail.</li><li>Edition second detail.</li></ul>
+        <p><a href="/edition">Obtain the edition</a></p></div>
+      <h2>After the edition</h2>
+    HTML
+    document = narrative_list_document(content: content)
+               .sub('<body><main>', '<body>')
+               .sub('</main></body>', '</body>')
+               .sub('<section class="features"><div class="feature-grid">', '')
+               .sub('</div></section>', '')
+    observe_narrative_lists(document) do |_native, payload|
+      markdown = payload.fetch('markdown')
+      expect(markdown).to include("-   Edition first detail.", 'Obtain the edition'), markdown
+      expect(markdown.scan('Edition label').length).to eq(1), markdown
+      expect(markdown.scan('Edition first detail.').length).to eq(1), markdown
+      expect(markdown.scan('Obtain the edition').length).to eq(1), markdown
+      expect(markdown.index('Before the edition')).to be < markdown.index('Edition label'), markdown
+      expect(markdown.index('Obtain the edition')).to be < markdown.index('After the edition'), markdown
+    end
+  end
+
+  it 'does not render list records owned by navigation or closed disclosures' do
+    card = lambda do |label|
+      <<~HTML
+        <div><p>#{label} heading</p><ul><li>#{label} first detail</li><li>#{label} second detail</li></ul>
+          <p><a href="/#{label.downcase}">#{label} action</a></p></div>
+      HTML
+    end
+    content = "<nav>#{card.call("Navigation")}</nav><details><summary>More</summary>#{card.call("Closed")}</details>"
+    document = narrative_list_document(content: content)
+               .sub('<body><main>', '<body>')
+               .sub('</main></body>', '</body>')
+               .sub('<section class="features"><div class="feature-grid">', '')
+               .sub('</div></section>', '')
+    observe_narrative_lists(document) do |_native, payload|
+      expect(payload.fetch('markdown')).not_to include('Navigation first detail', 'Navigation action',
+                                                       'Closed first detail', 'Closed action')
+    end
+  end
+
+  it 'does not promote event-controlled images or inline actions as complete list records' do
+    content = <<~HTML
+      <div><p>Event image heading</p><p><img src="/cover.png" onclick="void(0)" alt="Event image"></p>
+        <ul><li>Event image first detail</li><li>Event image second detail</li></ul>
+        <p><a href="/image">Event image action</a></p></div>
+      <div><p>Event action heading</p><ul><li>Event action first detail</li><li>Event action second detail</li></ul>
+        <p><a href="/action" onclick="void(0)">Event action link</a></p></div>
+    HTML
+    document = narrative_list_document(content: content)
+               .sub('<body><main>', '<body>')
+               .sub('</main></body>', '</body>')
+               .sub('<section class="features"><div class="feature-grid">', '')
+               .sub('</div></section>', '')
+    observe_narrative_lists(document) do |_native, payload|
+      markdown = payload.fetch('markdown')
+      expect(markdown).not_to include('![Event image]', "-   Event image first detail", "-   Event action first detail")
+    end
+  end
+
 end

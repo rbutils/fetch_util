@@ -67,3 +67,40 @@
       return markdown ? { node: list, markdown: markdown, descriptiveList: true } : null;
     }).filter(Boolean);
   }
+
+  function listCompleteListRecordParts(root, items) {
+    if (!items || !items.length) return [];
+    return Array.from(root.querySelectorAll("div, article, section")).filter(function(owner) {
+      if (listCardNodeHidden(owner) || listNodeWithinClosedDisclosure(owner) ||
+          listDescriptionListInterface(owner)) return false;
+      var children = Array.from(owner.children).filter(function(child) { return !listCardNodeHidden(child); });
+      if (children.length < 3 || !children[0].matches("p") || !normalizeText(children[0].textContent) ||
+          children[0].querySelector("a, button, input")) return false;
+      var listIndex = children.findIndex(function(child) { return child.matches("ul, ol"); });
+      if (listIndex < 1 || listIndex !== children.length - 2) return false;
+      var action = children[children.length - 1];
+      var links = action.querySelectorAll("a[href]");
+      if (!action.matches("p") || links.length !== 1 || !normalizeText(links[0].textContent) ||
+          !materializedHttpUrl(links[0].getAttribute("href")) || listDescriptionListInterface(action) ||
+          !Array.from(children[0].childNodes).every(listDescriptionLeadInline) ||
+          !Array.from(action.childNodes).every(listDescriptionLeadInline) ||
+          !completeListDescriptionList(children[listIndex])) return false;
+      if (items.some(function(item) {
+        if (!(item.sourceOrderedRepeatedRecord || item.sourceOrderedStructuredCard || item.sourceOrderedHeadingCard)) return false;
+        return [item.card, item.contentCard, item.sourceNode].some(function(node) {
+          return node && node !== owner && node.contains(owner);
+        });
+      })) return false;
+      return children.slice(1, listIndex).every(function(child) {
+        return child.matches("p") && child.querySelector("img") &&
+          Array.from(child.children).every(function(image) {
+            return image.matches("img") && !listDescriptionListInterface(image) &&
+              !!materializedHttpUrl(image.getAttribute("src") || "");
+          });
+      });
+    }).map(function(owner) {
+      var clone = visibilityPrunedClone(owner, document);
+      var markdown = markdownFor(listHtmlWithoutUnsafeDestinations(clone)).trim();
+      return markdown ? { node: owner, markdown: markdown, completeListRecord: true } : null;
+    }).filter(Boolean);
+  }

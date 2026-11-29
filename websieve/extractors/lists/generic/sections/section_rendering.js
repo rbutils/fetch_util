@@ -44,6 +44,11 @@
         });
       }
       region.cards.forEach(function(item) {
+        if (descriptions.some(function(description) {
+          return description.completeListRecord && [item.orderNode, item.sourceNode, item.card].some(function(node) {
+            return node && description.node.contains(node);
+          });
+        })) return;
         var mediaGroup = mediaGroups.indexOf(item.card) !== -1 && item.card;
         if (mediaGroup && context.mediaOwners.get(mediaGroup) !== item) return;
         blocks.push({
