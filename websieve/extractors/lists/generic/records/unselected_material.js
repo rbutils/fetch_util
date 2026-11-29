@@ -51,9 +51,11 @@
     });
     if (!mapped) return { parts: parts, covered: covered };
 
+    var narrativeRecords = items.some(function(item) { return item.sourceOwnedNarrativeRoute; });
     var candidates = Array.from(root.querySelectorAll("article, table")).filter(function(owner) {
       if (owner.closest("pre, code, kbd, samp, nav, aside, header, footer, button, menu, [role='navigation'], [role='menu'], [role='toolbar'], [role='dialog'], [role='button']") ||
           listCardNodeHidden(owner) || listNodeWithinClosedDisclosure(owner) || !listUnselectedRecordHeading(owner)) return false;
+      if (narrativeRecords && linkedNarrativeActionCard(owner)) return false;
       if (selectedAncestors.has(owner)) return false;
       for (var parent = owner; parent; parent = parent.parentElement) {
         if (selected.has(parent)) return false;
