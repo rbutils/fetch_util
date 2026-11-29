@@ -267,10 +267,13 @@
     var retained = homepageLeadRetainingSelectedMaterial(leadRoot, sectioned, markdown);
     if (retained) return codeAwareHomepageList(retained);
 
+    var nativeLead = visibleListClone(leadRoot.root);
+    cleanupListRoot(nativeLead);
     var result = listContentResult({
       title: title,
       excerpt: metadata && metadata.excerpt,
       siteName: (metadata && metadata.siteName) || location.hostname,
+      html: listHtmlWithoutUnsafeDestinations(nativeLead),
       markdown: markdown,
       textContent: normalizeText(markdown)
     });

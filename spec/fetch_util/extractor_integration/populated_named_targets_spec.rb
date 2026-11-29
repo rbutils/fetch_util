@@ -75,13 +75,17 @@ RSpec.describe 'Populated named anchor declarations' do
       "<section><h2>#{label} resources</h2><p>Complete independent #{label.downcase} resources " \
         "retain their physical destinations and original source ordering.</p>#{links}</section>"
     end.join
+    excluded = '<a hidden id="hidden-record" href="/hidden">Hidden resource</a>' \
+      '<nav><a id="navigation-record" href="/navigation">Navigation controls</a></nav>'
     observe_named_anchor("<html><head><title>Shared research resources</title></head><body><div id=\"page\">" \
-      "<section class=\"content\">#{sections}</section></div></body></html>") do |native, payload|
+      "<section class=\"content\">#{sections}#{excluded}</section></div></body></html>") do |native, payload|
       expect(native.css('a#contribute').length).to eq(1)
+      expect(native.css('#hidden-record, #navigation-record')).to be_empty
       expect(payload.fetch('contentType')).to eq('list')
       markdown = payload.fetch('markdown')
       %w[Research Methods Evidence].each.with_index do |label, group|
         4.times do |index|
+          expect(native.css('a').map(&:text)).to include("#{label} resource #{index}")
           expect(markdown).to include("[#{label} resource #{index}](https://manual.example.test/#{group}/#{index}?edition=full&view=text#report)")
         end
       end
