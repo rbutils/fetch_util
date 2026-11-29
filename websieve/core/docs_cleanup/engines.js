@@ -1,3 +1,5 @@
+var docsAuthoredIndexHeadings = new WeakMap();
+
 function docsContentBySelectors(metadata, selectors, options) {
   var node = firstMatchingNode(selectors);
   return docsContentForNode(metadata, node, options);
@@ -74,11 +76,22 @@ function docsArticleContent(metadata, node, options) {
   var referenceRoots = (options.preserveSourceReferenceRoots || []).filter(function(reference) { return sourceNode.contains(reference); });
   var preserveCodeTargets = pruneSourceVisibility && sourceNode.querySelector("pre a[id], pre a[name]");
   var authoredReferences = docsAuthoredSourceReferences(sourceNode);
+  var authoredIndexes = pruneSourceVisibility ? docsAuthoredCrossPageIndexes(sourceNode) : [];
   var needsSourceClones = (materialRoot && sourceNode.contains(materialRoot)) || referenceRoots.length || preserveCodeTargets ||
-    (pruneSourceVisibility && authoredReferences.length);
+    (pruneSourceVisibility && (authoredReferences.length || authoredIndexes.length));
   var sourceClones = needsSourceClones ? new Map() : null;
   var readableSource = pruneSourceVisibility ?
     visibilityPrunedClone(sourceNode, document, sourceClones, options.preserveMaterializedCollection === true) : sourceNode;
+  authoredIndexes.forEach(function(section) {
+    var clone = sourceClones.get(section);
+    var heading = sourceClones.get(section.firstElementChild);
+    if (!clone || !heading || !clone.contains(heading)) return;
+    [clone].concat(Array.from(clone.querySelectorAll("[class]"))).forEach(function(node) {
+      Array.from(node.classList).forEach(function(token) {
+        if (/toc/i.test(token)) node.classList.remove(token);
+      });
+    });
+  });
   if (preserveCodeTargets) restorePrunedNamedCodeTargets(sourceNode, sourceClones);
   if (sourceClones && materialRoot) {
     for (var ancestor = materialRoot; ancestor && sourceNode.contains(ancestor); ancestor = ancestor.parentElement) {
@@ -96,9 +109,18 @@ function docsArticleContent(metadata, node, options) {
     if (clone) clone.setAttribute("data-fetchutil-source-owned-primary", "true");
   });
   if (readableSource !== sourceNode && typeof options.prepareRoot === "function") options.prepareRoot(readableSource);
-  var cleanedElements = authoredReferences.length ? new WeakMap() : null;
+  var cleanedElements = (authoredReferences.length || authoredIndexes.length) ? new WeakMap() : null;
   var root = cleanClone(readableSource, options.preserveSelector, cleanedElements);
   rememberDocsAuthoredReferences(root, sourceNode, readableSource, authoredReferences, sourceClones, cleanedElements);
+  if (authoredIndexes.length) {
+    var indexHeadings = new WeakSet();
+    authoredIndexes.forEach(function(section) {
+      var readableHeading = sourceClones.get(section.firstElementChild);
+      var cleanedHeading = readableHeading && cleanedElements.get(readableHeading);
+      if (cleanedHeading && root.contains(cleanedHeading)) indexHeadings.add(cleanedHeading);
+    });
+    docsAuthoredIndexHeadings.set(root, indexHeadings);
+  }
 
   if (options.preserveAuthoredSections && root.querySelector(VISIBLE_COMMENT_THREAD_SELECTOR + ", " + VISIBLE_COMMENT_RECORD_SELECTOR)) {
     visibleCommentThreadRoots(root).forEach(function(thread) {
