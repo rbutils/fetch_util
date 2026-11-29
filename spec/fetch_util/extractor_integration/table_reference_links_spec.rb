@@ -62,6 +62,56 @@ RSpec.describe FetchUtil::Extractor do
     expect(result["markdown"]).not_to include("fixture-secret", "javascript:", "hidden.example", "hidden ref", "research.example/empty")
   end
 
+  it "keeps short primary titles when the selected root is the structured table" do
+    rows = 6.times.map do |index|
+      title = index.zero? ? "Court Rules" : "Detailed dataset record #{index}"
+      "<tr><td><a href='/records/#{index}'>#{title}</a></td>" \
+        "<td>Updated 2020-01-01</td><td><a href='/certificates/#{index}'>View certificates</a></td></tr>"
+    end.join
+    result = table_reference_render(rows, "<th>Dataset</th><th>Updated</th><th>Actions</th>")
+    expect(result["markdown"]).to include("[Court Rules](https://research.example/records/0)")
+    expect(result["logicalCells"]).to eq([true] * 6)
+    expect(result["unchanged"]).to be(true)
+  end
+
+  it "keeps structured table headers wrapped in sortable column containers during list cleanup" do
+    root = File.expand_path("../../..", __dir__)
+    source = File.readlines("#{root}/websieve/manifest.txt").map(&:strip)
+                 .reject { |path| path.empty? || path.start_with?("#") }
+                 .map { |path| File.read("#{root}/websieve/#{path}") }.join("\n")
+    source = source.sub("})(window);", "global.__tableBuild = buildListExtraction; global.__tableRender = renderSelectedListContent; })(window);")
+    headers = %w[Dataset Updated Count Certificates].map do |title|
+      "<th rowspan='1' colspan='1'><div class='dt-column-header'><span>#{title}</span>" \
+        "<div class='social-share'>Share this</div><span role='button' aria-label='Sort'></span></div></th>"
+    end.join
+    rows = 6.times.map do |index|
+      title = index.zero? ? "Court Rules" : "Detailed dataset record #{index}"
+      "<tr><td><a href='/records/#{index}'>#{title}</a></td><td>2020-01-01</td>" \
+        "<td>1</td><td><a href='/certificates/#{index}'>View certificates</a></td></tr>"
+    end.join
+    html = "<html><body><table><thead><tr>#{headers}</tr></thead><tbody>#{rows}</tbody></table></body></html>"
+    with_url_page("https://research.example/records", html) do |page|
+      page.add_script_tag(content: File.read("#{root}/lib/fetch_util/assets/vendor/turndown.js"))
+      page.add_script_tag(content: source)
+      result = page.evaluate(<<~JS)
+        (() => {
+          const table = document.querySelector("table");
+          const before = table.outerHTML;
+          const result = __tableBuild(table, [], {});
+          __tableRender(result);
+          return { markdown: result.markdown, count: result.items.length,
+            logicalCells: result.items.map(item => !!item.tableCells), unchanged: before === table.outerHTML };
+        })()
+      JS
+      expect(result["count"]).to eq(6)
+      expect(result["logicalCells"]).to eq([true] * 6)
+      expect(result["markdown"]).to include("<table", "Court Rules", "https://research.example/records/0",
+                                            "https://research.example/certificates/0", "View certificates")
+      expect(result["markdown"]).not_to include("Share this")
+      expect(result["unchanged"]).to be(true)
+    end
+  end
+
   it "retains logical spanning-cell references on each row that owns them" do
     rows = 6.times.map do |index|
       <<~HTML

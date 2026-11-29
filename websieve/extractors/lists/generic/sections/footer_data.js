@@ -23,7 +23,18 @@
 
   function applyListTableMarkdown(best) {
     if (!structuredListTables(best.root).length) return;
-    best.sourceTableMarkdown = markdownFor(best.root.innerHTML);
+    var rootTable = best.root.matches("table");
+    var sourceMarkdown = markdownFor(rootTable ? best.root.outerHTML : best.root.innerHTML);
+    if (rootTable) {
+      // Row rendering preserves logical spans and labels carried only by
+      // accessibility attributes, which ordinary HTML conversion can lose.
+      var needsRows = Array.prototype.some.call(best.root.querySelectorAll("th, td"), function(cell) {
+        return cell.rowSpan > 1 || cell.colSpan > 1 ||
+          (!normalizeText(cell.textContent) && !!listTableCellText(cell));
+      });
+      if (needsRows || !/<table(?:\s|>)/i.test(sourceMarkdown)) return;
+    }
+    best.sourceTableMarkdown = sourceMarkdown;
     best.markdown = best.sourceTableMarkdown;
   }
 

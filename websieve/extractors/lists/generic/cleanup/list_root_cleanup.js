@@ -37,6 +37,7 @@
   }
 
   function cleanupListRoot(root, producerProvenCardNodes, preservedOwnerNodes) {
+    var structuredTables = structuredListTables(root);
     materializeArticleOwnedFooters(root);
     cleanupCookieChrome(root);
     stripTrackingPixels(root);
@@ -48,6 +49,11 @@
     });
     root.querySelectorAll("section, div, aside, form, ul, ol").forEach(function(el) {
       if (!listChromeNode(el)) return;
+      if (structuredTables.some(function(table) {
+        var header = el.parentElement;
+        return header && header.matches("th") && table.contains(header) &&
+          normalizeText(el.textContent || "");
+      })) return;
       if (socialTopicOwnsArticleRecord(el)) return;
       if (socialRecordMetadataField(el)) return;
       var metadataOwner = el.parentElement;
