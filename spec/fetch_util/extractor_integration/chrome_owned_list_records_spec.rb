@@ -105,4 +105,37 @@ RSpec.describe "FetchUtil extractor integration - chrome-owned list records" do
       expect(markdown).not_to include("Footer destination", "/footer/")
     end
   end
+
+  it "does not select a footer-owned link row over the homepage content" do
+    stories = (1..6).map do |number|
+      <<~HTML
+        <article class="story-card">
+          <h2><a href="/story/#{number}">Featured public story #{number}</a></h2>
+          <p>Source-owned promotional description for story #{number}.</p>
+        </article>
+      HTML
+    end.join
+    links = (1..6).map do |number|
+      %(<a href="/about/#{number}">Long corporate information destination #{number}</a>)
+    end.join
+    html = <<~HTML
+      <html><head><title>Featured stories</title></head><body>
+        <div id="main">
+          <h1>Featured stories</h1>
+          <div class="story-grid">#{stories}</div>
+          <div class="footer_hash"><div class="footerLink_hash">
+            <div class="row_hash">#{links}</div>
+          </div></div>
+        </div>
+      </body></html>
+    HTML
+
+    with_url_page("https://bulletin.example/", html) do |page|
+      payload = FetchUtil::Extractor.new.extract(page)
+      markdown = payload.fetch("markdown")
+
+      (1..6).each { |number| expect(markdown).to include("Featured public story #{number}") }
+      expect(markdown).not_to include("Long corporate information destination")
+    end
+  end
 end

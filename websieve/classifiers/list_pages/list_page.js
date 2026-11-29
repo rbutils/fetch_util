@@ -246,6 +246,8 @@
     function push(node) {
       if (!node || node === document.body || node === document.documentElement || candidates.indexOf(node) !== -1) return;
       if (listChromeNode(node) || listNoiseNode(node)) return;
+      var footerOwner = node.closest("footer, [role='contentinfo'], [class*='footer' i]");
+      if (footerOwner && listChromeNode(footerOwner) && !genericListChromeOwnsCollection(footerOwner)) return;
 
       var links = node.querySelectorAll("a[href]").length;
       if (links < 3) return;
