@@ -1294,6 +1294,7 @@ RSpec.describe "extract asset bundle" do
       extractors/article/fallback/fallback_excerpt.js
       extractors/article/fallback/section_ownership.js
       extractors/article/fallback/fallback_scoring.js
+      extractors/article/fallback/arbitration/competing_content.js
       extractors/article/fallback/fallback.js
     ]
 
@@ -1596,6 +1597,7 @@ RSpec.describe "extract asset bundle" do
         extractors/article/fallback/high_confidence_content.js
         extractors/article/fallback/content_cleanup.js
         extractors/article/fallback/fallback_scoring.js
+        extractors/article/fallback/arbitration/competing_content.js
         extractors/article/fallback/fallback.js
         extractors/article/readability/owned_body/adjacent_context.js
         extractors/article/readability/owned_body/declared_body.js
