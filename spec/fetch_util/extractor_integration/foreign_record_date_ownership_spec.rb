@@ -73,6 +73,58 @@ RSpec.describe 'Source-owned dates beside independent resource records' do
     end
   end
 
+  it 'does not assign dates from repeated independently linked data rows to the page' do
+    rows = <<~HTML
+      <table><thead><tr><th>Dataset</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
+        <tr><td><a href="/datasets/one">First dataset</a></td>
+          <td class="date">2020-01-02</td><td><a href="/certificates/one">View certificates</a></td></tr>
+        <tr><td><a href="/datasets/two">Second dataset</a></td>
+          <td class="date">2020-02-03</td><td><a href="/certificates/two">View certificates</a></td></tr>
+      </tbody></table>
+    HTML
+    with_url_page(page_url, repository_document(rows)) do |page|
+      expect_complete_readme(page, nil)
+    end
+  end
+
+  it 'preserves every source-owned dataset and certificate destination without adopting row dates' do
+    rows = (1..10).map do |number|
+      <<~HTML
+        <tr><td><a href="/datasets/#{number}">Dataset number #{number}</a></td>
+          <td class="date">2020-01-#{format("%02d", number)}</td><td>1</td>
+          <td><a href="/certificates/#{number}">View certificates</a></td></tr>
+      HTML
+    end.join
+    html = <<~HTML
+      <html><head><title>Published Datasets</title><link rel="canonical" href="#{page_url}"></head>
+      <body><section class="content-block"><h1>Published Datasets</h1>
+        <table><thead><tr><th>Dataset</th><th>Updated</th><th>Certificates</th><th>Actions</th></tr></thead>
+          <tbody>#{rows}</tbody></table></section></body></html>
+    HTML
+    with_url_page(page_url, html) do |page|
+      before = page.evaluate('document.body.innerHTML')
+      payload = FetchUtil::Extractor.new.extract(page)
+      expect(payload['publishedTime']).to be_nil
+      (1..10).each do |number|
+        expect(payload['markdown']).to include("Dataset number #{number}", "/certificates/#{number}")
+      end
+      expect(page.evaluate('document.body.innerHTML')).to eq(before)
+    end
+  end
+
+  it 'preserves an independently declared page date beside linked data rows' do
+    rows = <<~HTML
+      <table><tbody>
+        <tr><td><a href="/datasets/one">First dataset</a></td><td class="date">2020-01-02</td></tr>
+        <tr><td><a href="/datasets/two">Second dataset</a></td><td class="date">2020-02-03</td></tr>
+      </tbody></table>
+    HTML
+    date = '<time itemprop="datePublished" datetime="2021-02-03">February 3, 2021</time>'
+    with_url_page(page_url, repository_document(rows, readme_date: date)) do |page|
+      expect_complete_readme(page, '2021-02-03')
+    end
+  end
+
   it 'preserves the independently declared current-document date beside both record forms' do
     date = '<time itemprop="datePublished" datetime="2021-02-03">February 3, 2021</time>'
     with_url_page(page_url, repository_document(linked_revision + dated_resource_table, readme_date: date)) do |page|

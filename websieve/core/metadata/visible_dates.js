@@ -90,6 +90,7 @@ function visibleForeignRowDate(node, canonical) {
     var scope = (cell.getAttribute("scope") || "row").toLowerCase();
     return cell.matches("th") && scope === "row" && !elementVisuallyHidden(cell);
   });
+  if (!headers.length) return visibleForeignLinkedDataRowDate(node, row, canonical);
   if (headers.length !== 1) return false;
   var header = headers[0];
   var links = Array.from(header.querySelectorAll("a[href]")).filter(function(link) {
@@ -99,6 +100,34 @@ function visibleForeignRowDate(node, canonical) {
     normalizeText(links[0].textContent || "") &&
     normalizeText(header.textContent || "") === normalizeText(links[0].textContent || "") &&
     visibleForeignPublicationHeading(links[0], canonical);
+}
+
+function visibleForeignLinkedDataRowDate(node, row, canonical) {
+  var cell = node.closest("td");
+  var table = row.closest("table");
+  if (!cell || cell.closest("tr") !== row || !table) return false;
+  var rows = Array.from(table.querySelectorAll("tr")).filter(function(candidate) {
+    return candidate.closest("table") === table && !candidate.closest("thead") &&
+      !elementVisuallyHidden(candidate);
+  });
+  if (rows.length < 2) return false;
+  function subjects(candidate) {
+    return Array.from(candidate.children).filter(function(field) {
+      return field.matches("td") && field !== cell && !elementVisuallyHidden(field);
+    }).flatMap(function(field) {
+      var links = Array.from(field.querySelectorAll("a[href]")).filter(function(link) {
+        return link.closest("td") === field && !elementVisuallyHidden(link) &&
+          bylineForeignPublicationLink(link) && visibleForeignPublicationHeading(link, canonical);
+      });
+      return links.filter(function(link) {
+        return normalizeText(link.textContent || "") &&
+          normalizeText(field.textContent || "") === normalizeText(link.textContent || "");
+      });
+    });
+  }
+  return subjects(row).length > 0 && rows.some(function(other) {
+    return other !== row && subjects(other).length > 0;
+  });
 }
 
 function visibleForeignTitledRecordDate(node, canonical) {
