@@ -76,6 +76,40 @@
     return null;
   }
 
+  function readabilityTitledTableContext(source, root, sourceClones, metadata) {
+    var declarations = [metadata && metadata.title, document.title].map(normalizeText);
+    for (var owner = source.parentElement; owner && owner !== document.body; owner = owner.parentElement) {
+      if (!/^(div|section|article|main)$/.test(owner.localName) ||
+          !owner.classList.contains("landing-page-container") ||
+          owner.closest(readabilityDataTableInterfaces()) || elementSubtreeHidden(owner)) continue;
+      var mappedOwner = sourceClones.get(owner);
+      if (!mappedOwner || !root.contains(mappedOwner)) continue;
+      var children = Array.from(owner.children);
+      var first = children[0];
+      if (!first || !first.classList.contains("landing-page-section") ||
+          first.contains(source) || sourceClones.get(first) !== mappedOwner.firstElementChild) continue;
+      var titles = Array.from(first.querySelectorAll("h1, h2")).filter(function(heading) {
+        var mapped = sourceClones.get(heading);
+        var text = normalizedHeadingText(heading);
+        return text && heading.classList.contains("asset-name") && mapped &&
+          mappedOwner.contains(mapped) && !elementSubtreeHidden(heading) &&
+          !heading.closest(readabilityDataTableInterfaces()) && declarations.every(function(value) {
+            return value === text || (value.startsWith(text) && /^\s*[|·:–—-]\s*\S/u.test(value.substring(text.length)));
+          });
+      });
+      if (titles.length !== 1) continue;
+      var prose = Array.from(first.querySelectorAll("p, div")).some(function(node) {
+        var mapped = sourceClones.get(node);
+        return mapped && mappedOwner.contains(mapped) && !node.contains(titles[0]) &&
+          !node.closest(readabilityDataTableInterfaces()) && !elementSubtreeHidden(node) &&
+          readerSectionParagraphNarrative(mapped);
+      });
+      if (!prose) continue;
+      return mappedOwner;
+    }
+    return null;
+  }
+
   function readabilityDataPublicationResources(root, sourceClones, publications, blocks) {
     var excluded = readabilityDataTableInterfaces() + ", pre, code, kbd, samp, details:not([open])";
     var owners = Array.from(publications.values());
@@ -137,6 +171,41 @@
     });
   }
 
+  function readabilityVisibleDisclosureValues(owner, root, sourceClones, blocks) {
+    owner.querySelectorAll("[aria-expanded='true']").forEach(function(trigger) {
+      var panel = trigger.nextElementSibling;
+      var mappedPanel = panel && sourceClones.get(panel);
+      if (!panel || !mappedPanel || !root.contains(mappedPanel) || elementSubtreeHidden(panel) ||
+          trigger.parentElement.children.length !== 2) return;
+      panel.querySelectorAll("div").forEach(function(source) {
+        var clone = sourceClones.get(source);
+        if (!clone || !mappedPanel.contains(clone) || elementSubtreeHidden(source) ||
+            source.closest("details:not([open]), [aria-hidden='true'], [inert], " + readabilityDataTableInterfaces())) return;
+        var children = Array.from(source.children);
+        if (children.length === 1 && children[0].localName === "p" &&
+            sourceClones.get(children[0]) === clone.children[0] &&
+            !source.querySelector(":not(p):not(a):not(span), [role], [tabindex], [hidden], [aria-hidden], [inert]") &&
+            !Array.from(source.querySelectorAll("*")).some(elementSubtreeHidden) &&
+            normalizeText(source.textContent) === normalizeText(clone.textContent) &&
+            source.querySelector("a") &&
+            Array.from(source.querySelectorAll("a")).every(function(link) {
+              var mapped = sourceClones.get(link);
+              return mapped && clone.contains(mapped) && link.getAttribute("href") === mapped.getAttribute("href") &&
+                normalizeText(link.textContent) === normalizeText(mapped.textContent);
+            }) && source.querySelectorAll("a").length === clone.querySelectorAll("a").length) {
+          blocks.add(clone);
+          return;
+        }
+        if (children.length !== 2 || children[0].localName !== "p" || children[1].localName !== "span" ||
+            sourceClones.get(children[0]) !== clone.children[0] || sourceClones.get(children[1]) !== clone.children[1] ||
+            source.querySelector("a, button, input, select, textarea, [role], [tabindex]") ||
+            !normalizeText(children[0].textContent) || !normalizeText(children[1].textContent) ||
+            !readabilityMappedPublicationHeaderText(source, clone, sourceClones)) return;
+        blocks.add(clone);
+      });
+    });
+  }
+
   function preserveReadabilityDataTableSelection(reader, root, sourceClones, metadata, sourceIdentities, headingRoles) {
     var tables = new WeakMap();
     var headings = new WeakSet();
@@ -147,7 +216,13 @@
       if (source.localName !== "table" || !root.contains(clone) ||
           !readabilityMappedDataTable(source, clone, sourceClones)) return;
       var publication = readabilityDataPublicationOwner(source, root, sourceClones, metadata, sourceIdentities);
-      tables.set(clone, publication ? publication.root : clone);
+      var context = publication ? publication.root : readabilityTitledTableContext(source, root, sourceClones, metadata);
+      tables.set(clone, context || clone);
+      if (context && !publication) {
+        var contextSource = source;
+        while (contextSource && sourceClones.get(contextSource) !== context) contextSource = contextSource.parentElement;
+        if (contextSource) readabilityVisibleDisclosureValues(contextSource, root, sourceClones, blocks);
+      }
       blocks.add(clone);
       selected.push({ source: source, clone: clone });
       if (publication) {

@@ -238,6 +238,61 @@ RSpec.describe 'Complete physical data-table selection' do
     end
   end
 
+  it 'retains independently titled dataset context around a large table without unrelated or closed material' do
+    html = <<~HTML
+      <html><head><title>Regional research measurements | Open Data</title>
+      <link rel="canonical" href="https://data.publication.example.test/alternate"></head><body>
+      <nav><h1>Regional research measurements</h1><a href="/menu">Navigation</a></nav>
+      <main><div class="landing-page-container">
+        <section class="landing-page-section"><h2 class="asset-name">Regional research measurements</h2>
+          <p>This independent dataset describes complete regional measurements collected using a consistent research method.</p></section>
+        <section><h2>Measured observations</h2>#{research_table(120)}</section>
+        <section><h2>Dataset updates</h2><p>The publication was updated after all records were reviewed for completeness.</p>
+          <div><div role="button" aria-expanded="true">Published revision</div><div>
+            <div><p>Published by <a href="/researcher">Research team</a> <span>11 days ago</span></p></div>
+            <div><p>Inserted</p><span>25296 records</span></div>
+            <div><p>Deleted</p><span>0 records</span></div>
+            <div hidden><p>Private</p><span>Hidden record</span></div>
+            <div><p>Action</p><span><button>Private control</button></span></div>
+          </div></div>
+          <div><div role="button" aria-expanded="false">Earlier revision</div><div hidden>
+            <div><p>Inserted</p><span>Private closed count</span></div></div></div>
+          <details open><summary>Change in October</summary><p>New records were added after verification.</p></details>
+          <details><summary>Earlier change</summary><p>Private closed record detail.</p></details>
+        </section>
+      </div><aside><h2>Unrelated recommendation</h2><p>Unrelated sidebar material must not be selected.</p></aside></main>
+      </body></html>
+    HTML
+    with_url_page('https://data.publication.example.test/catalogue', html) do |page|
+      before = page.evaluate('document.body.innerHTML')
+      payload = extract_payload(page)
+      body = Nokogiri::HTML5.fragment(payload.fetch('html'))
+      expect(table_values(body)).to eq(table_values(Nokogiri::HTML5(html)))
+      expect(payload.fetch('markdown')).to include('Measured observations', 'Dataset updates', 'Change in October',
+                                                   'New records were added after verification.', '25296 records', '0 records',
+                                                   'Research team', '11 days ago')
+      expect(payload.fetch('markdown')).not_to include('Private closed record detail', 'Unrelated sidebar material',
+                                                       'Hidden record', 'Private control', 'Private closed count')
+      expect(page.evaluate('document.body.innerHTML')).to eq(before)
+    end
+  end
+
+  it 'does not associate a separately titled table with an unrelated same-title introduction' do
+    html = <<~HTML
+      <html><head><title>Regional research measurements | Open Data</title></head><body><main>
+        <div><section><h2>Regional research measurements</h2>
+          <p>This unrelated introduction describes a different project and should not own the separate data table.</p></section>
+          <section><h2>Unrelated recommendation</h2><p>Private unrelated recommendation material.</p></section>
+          <section><h2>Another independent dataset</h2>#{research_table(120)}</section>
+        </div></main></body></html>
+    HTML
+    with_url_page('https://data.publication.example.test/catalogue', html) do |page|
+      payload = extract_payload(page)
+      expect(table_values(Nokogiri::HTML5.fragment(payload.fetch('html')))).to eq(table_values(Nokogiri::HTML5(html)))
+      expect(payload.fetch('markdown')).not_to include('Private unrelated recommendation material')
+    end
+  end
+
   it 'uses the owned introduction after a relative static-homepage trail' do
     html = publication_html.sub(/<meta name='description'[^>]*>/, '')
     html = html.sub('<h1>', "<div class='page-path'><a href='index.html'>Home</a> › Regional measurements</div><h1>")
