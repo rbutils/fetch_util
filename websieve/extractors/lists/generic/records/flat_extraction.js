@@ -66,6 +66,11 @@
     var sourceNodes = new Map();
     var acceptedLinks = new Set();
     var context = listPageContext();
+    var captionedLinks = new WeakSet();
+    captionedContentListGroups(root).forEach(function(group) {
+      group.querySelectorAll("a[href]").forEach(function(link) { captionedLinks.add(link); });
+    });
+    context.captionedContentLinks = captionedLinks;
     context.fallbackCardText = context.cardText;
     context.producerProvenCardTitles = options && options.producerProvenCardTitles;
     context.structuredCardTitleLinks = structuredCardTitleLinks;
@@ -96,13 +101,14 @@
       var producerProvenTitle = link && context.producerProvenCardTitles && context.producerProvenCardTitles.has(link);
       var minimumLength = producerProvenTitle ? 1 :
         (tableRow ? 2 : (directAnchorCard || chromeOwnedCard || provenRecord ? anchorMinimum : (caseRecordContext ? 3 : 18)));
+      if (link && captionedLinks.has(link)) minimumLength = 1;
       if (link && genericListLinkGroup(link, context.linkGroups)) minimumLength = 1;
       if (link && genericListNumberedCollectionLink(link, context.numberedCollections)) minimumLength = 1;
       return text.length < minimumLength ||
         genericListControlText(text) ||
         /^[\w.-]+\.[a-z]{2,}$/i.test(text) ||
         /(?:^|[?&])(user|from|site|goto)=/i.test(href) ||
-        looksLikeFooterLink(text, narrativeRoute ? "" : href) ||
+        (looksLikeFooterLink(text, narrativeRoute ? "" : href) && !(link && captionedLinks.has(link))) ||
         listNoiseText(text);
     }
 
@@ -124,6 +130,7 @@
         if (repeatedRecord.mediaMarkdown.length) candidate.image = repeatedRecord.mediaMarkdown.join(" ");
         if (repeatedRecordOwnsHeadlineCard(candidate, repeatedRecord)) candidate.sourceOrderedRepeatedRecord = true;
       }
+      if (captionedLinks.has(link)) candidate.dedupeKey = link;
       if (pushUniqueListCandidate(candidates, seen, candidate)) {
         sourceNodes.set(candidate, link);
         acceptedLinks.add(link);
@@ -139,7 +146,7 @@
       links = links.filter(function(link) {
         var text = normalizeText(link.textContent || link.getAttribute("aria-label") || "");
         return text &&
-          !looksLikeFooterLink(text, link.getAttribute("href") || "") &&
+          (!looksLikeFooterLink(text, link.getAttribute("href") || "") || captionedLinks.has(link)) &&
           !listChromeNode(link) &&
           !listChromeNode(link.parentElement) &&
           !listChromeAncestor(link);

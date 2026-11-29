@@ -36,14 +36,42 @@
     return /^[\s|·,;:–—\/()-]*$/.test(clone.textContent || "");
   }
 
+  function captionedContentListGroups(root) {
+    var groups = [];
+    root.querySelectorAll("section").forEach(function(section) {
+      if (!section.closest("main, [role='main']") || listDescriptionListInterface(section)) return;
+      var heading = Array.from(section.children).find(function(child) { return child.matches("h2, h3, h4"); });
+      var introduction = Array.from(section.children).find(function(child) {
+        return child.matches("p") && normalizeText(child.textContent) && !child.querySelector("a, button, input");
+      });
+      if (!heading || !introduction) return;
+      Array.from(section.children).forEach(function(container) {
+        var peers = Array.from(container.children);
+        if (peers.length < 2 || !peers.every(function(group) {
+          var children = Array.from(group.children);
+          var caption = children[0];
+          var list = children[1];
+          return children.length === 2 && caption && caption.matches("p[role='heading']") &&
+            normalizeText(caption.textContent) && list && list.matches("ul, ol") &&
+            !listDescriptionListInterface(group) && completeListDescriptionList(list);
+        })) return;
+        groups = groups.concat(peers);
+      });
+    });
+    return groups;
+  }
+
   function cleanupListRoot(root, producerProvenCardNodes, preservedOwnerNodes) {
     var structuredTables = structuredListTables(root);
+    var contentListGroups = captionedContentListGroups(root);
     materializeArticleOwnedFooters(root);
     cleanupCookieChrome(root);
     stripTrackingPixels(root);
     resolveLazyImages(root);
     stripUIWidgets(root, { preserveCommentCounts: true });
-    stripNavigationLeaks(root);
+    stripNavigationLeaks(root, function(node) {
+      return contentListGroups.some(function(group) { return group === node || group.contains(node); });
+    });
     root.querySelectorAll("header, footer, nav, menu, [role='navigation'], [role='menubar'], [role='menu'], [role='toolbar'], [role='banner'], [role='contentinfo'], [role='listbox']").forEach(function(el) {
       el.remove();
     });

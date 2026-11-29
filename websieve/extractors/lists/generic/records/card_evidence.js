@@ -120,6 +120,24 @@
     });
   }
 
+  function sectionDescriptiveListRecord(card) {
+    var list = card && card.parentElement;
+    if (!card || !card.matches("li") || !list || !list.matches("ul, ol") ||
+        listDescriptionListInterface(list) || listCardNodeHidden(list) || listNodeWithinClosedDisclosure(list)) return null;
+    var peers = Array.from(list.children).filter(function(node) { return !listCardNodeHidden(node); });
+    if (peers.length < 2 || !peers.every(function(peer) {
+      if (!peer.matches("li") || listDescriptionListInterface(peer) || !completeListDescriptionList(peer)) return false;
+      var children = Array.from(peer.children);
+      if (children.length !== 2 || !children.every(function(child) { return child.matches("p"); })) return false;
+      var links = Array.from(peer.querySelectorAll("a[href]")).filter(function(link) { return !listCardNodeHidden(link); });
+      return links.length === 1 && children[0].contains(links[0]) &&
+        normalizeText(children[0].textContent || "") === normalizeText(links[0].textContent || "") &&
+        !!normalizeText(children[1].textContent || "") && !children[1].querySelector("a[href]") &&
+        !!materializedHttpUrl(links[0].getAttribute("href") || "");
+    })) return null;
+    return card.querySelector("a[href]");
+  }
+
   function sectionCardCandidate(card, options) {
     var context = options && options.listContext || listPageContext();
     if (options && options.directCard) {
@@ -152,7 +170,8 @@
       (card.matches(".post, .entry") && genericListCardBoundary(card)) ||
       genericListDirectAnchorCard(card, card.parentElement));
     if (!headingLink && !namedCard && !cardOwnedNodes(card, "p, [class*='summary'], [class*='description'], [class*='excerpt'], time, img[alt]:not([alt=''])").length) return null;
-    var link = headingLink;
+    var descriptiveLink = sectionDescriptiveListRecord(card);
+    var link = headingLink || descriptiveLink;
     if (!link) {
       var bestScore;
       link = links.reduce(function(best, anchor) {
@@ -165,6 +184,10 @@
       }, null);
     }
     if (!link && options && options.ancestorLink) link = card.closest("a[href]");
+    if (descriptiveLink && descriptiveLink === link) {
+      context.producerProvenCardTitles = new Set(context.producerProvenCardTitles || []);
+      context.producerProvenCardTitles.add(link);
+    }
     var candidate = listLinkCandidate(link, card, context, true);
     if (!candidate && link) {
       var href = link.getAttribute("href");
@@ -185,6 +208,7 @@
     }
     candidate.card = listCardRoot(link, card, genericListLinkGroup(link, context.linkGroups), context.figureCollections);
     candidate.sourceNode = link;
+    if (descriptiveLink === link) candidate.sourceOrderedDescriptiveListRecord = true;
     addCardContext(candidate, candidate.card);
     return candidate;
   }

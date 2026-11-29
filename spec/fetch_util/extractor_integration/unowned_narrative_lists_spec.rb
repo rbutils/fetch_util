@@ -216,4 +216,113 @@ RSpec.describe 'Complete unowned narrative lists' do
       expect(payload.fetch('markdown')).to include('Keep the final observation.')
     end
   end
+  it 'retains distinct linked curriculum cards including short and fragment titles' do
+    list = <<~HTML
+      <ul class="cards">
+        <li><p><a href="/thinking.html">Critical Thinking 101</a></p><p>Check what you believe before acting on it.</p></li>
+        <li><p><a href="/careers.html">Careers</a></p><p>Learn about the profession for the first time.</p></li>
+        <li><p><a href="/careers.html#how-to-start">How to start</a></p><p>Read what employers look for when starting out.</p></li>
+      </ul>
+    HTML
+    document = narrative_list_document(content: list).sub(
+      '<section class="principles">',
+      '<p><a href="/thinking.html">Start with Critical Thinking 101</a></p><section class="principles">'
+    )
+    observe_narrative_lists(document) do |_native, payload|
+      markdown = payload.fetch('markdown')
+      expect(markdown).to include('Careers', 'Learn about the profession for the first time.',
+                                  'https://notebook.example.test/careers.html#how-to-start')
+      expect(markdown.index('Critical Thinking 101', markdown.index('Working principles'))).to be < markdown.index('Careers')
+      expect(markdown.index('Careers')).to be < markdown.index('How to start')
+      expect(markdown.scan('Learn about the profession for the first time.').length).to eq(1)
+    end
+  end
+
+  it 'retains source-shaped curriculum cards alongside a separate same-destination action' do
+    document = <<~HTML
+      <html><head><title>Learning curriculum</title></head><body><main>
+        <section><h1>Learn reliability-minded engineering</h1>
+          <p>A complete independent curriculum provides material for engineers who build and run reliable systems.</p>
+          <ul class="actions simple"><li><p><a href="/thinking.html">Start with Critical Thinking 101</a></p></li></ul>
+          <section><h2>Where to start</h2>
+            <p>Operations engineers work with computer systems and reliable infrastructure.</p>
+            <ul class="cards">
+              <li><p><a href="/thinking.html">Critical Thinking 101</a></p><p>Check what you believe before acting on it.</p></li>
+              <li><p><a href="/careers.html">Careers</a></p><p>Learn about the profession for the first time.</p></li>
+              <li><p><a href="/careers.html#how-to-start">How to start</a></p><p>Read what employers look for when starting out.</p></li>
+            </ul>
+          </section>
+          <section><h2>The curriculum</h2><p>Work through a track or choose a topic.</p>
+            <ul class="legend"><li><p>101</p></li><li><p>201</p></li><li><p>301</p></li></ul>
+            <div class="tracks">
+              <div class="toctree-wrapper compound"><p class="caption" role="heading">Foundations</p><ul>
+                <li class="toctree-l1"><a href="/intro">Introduction to engineering</a></li>
+                <li class="toctree-l1"><a href="/systems">Systems fundamentals</a></li>
+                <li class="toctree-l1"><a href="/practice">Engineering practice</a></li>
+              </ul></div>
+              <div class="toctree-wrapper compound"><p class="caption" role="heading">Security and identity</p><ul>
+                <li class="toctree-l1"><a href="/security">Security fundamentals</a></li>
+                <li class="toctree-l1"><a href="/identity">Identity management</a></li>
+                <li class="toctree-l1"><a href="/privacy">Privacy engineering</a></li>
+                <li class="toctree-l1"><a href="/careers.html">Careers in Operations</a></li>
+                <li class="toctree-l1"><a href="/security#advanced">Advanced security</a></li>
+              </ul></div>
+            </div>
+          </section>
+          <section><h2>Written by volunteers</h2><p>Read the guidelines and contribute to the project.</p>
+            <ul><li><p><a href="/contribute">Contribute to the curriculum</a></p></li>
+            <li><p><a href="/style">Read the style guide</a></p></li></ul>
+          </section>
+        </section>
+      </main></body></html>
+    HTML
+    with_url_page('https://notebook.example.test/', document) do |page|
+      before = page.evaluate('document.body.outerHTML')
+      result = extract(page)
+      markdown = result.fetch('markdown')
+      expect(page.evaluate('document.body.outerHTML')).to eq(before)
+      expect(markdown).to include('Careers', 'Learn about the profession for the first time.',
+                                  'https://notebook.example.test/careers.html#how-to-start')
+      expect(markdown.scan('[Careers](https://notebook.example.test/careers.html)').length).to eq(1)
+      expect(markdown.scan('Learn about the profession for the first time.').length).to eq(1)
+      expect(markdown.index('Critical Thinking 101', markdown.index('Where to start'))).to be < markdown.index('Careers')
+      expect(markdown.index('Careers')).to be < markdown.index('How to start')
+      expect(markdown).to include('Foundations', 'Introduction to engineering', 'Systems fundamentals',
+                                  'Engineering practice', 'Security and identity', 'Security fundamentals',
+                                  'Identity management', 'Privacy engineering', 'Careers in Operations',
+                                  'https://notebook.example.test/security#advanced'), "#{markdown}\nHTML:\n#{result.fetch("html")}"
+    end
+  end
+
+  it 'keeps genuine navigation and selection interfaces outside narrative-list material' do
+    content = <<~HTML
+      <nav><ul><li>Forbidden navigation selection</li><li>Forbidden navigation setting</li></ul></nav>
+      <ul role="listbox"><li role="option">Forbidden selected option</li><li role="option">Forbidden second option</li></ul>
+    HTML
+    observe_narrative_lists(narrative_list_document(content: content)) do |_native, payload|
+      expect(payload.fetch('markdown')).not_to include('Forbidden navigation', 'Forbidden selected option', 'Forbidden second option')
+    end
+  end
+
+  it 'does not admit captioned peer lists owned by explicit navigation or controls' do
+    groups = lambda do |prefix|
+      %w[One Two].map do |number|
+        <<~HTML
+          <div class="toctree-wrapper"><p role="heading">#{prefix} #{number}</p><ul>
+            <li><a href="/privacy">#{prefix} forbidden privacy</a></li>
+            <li><a href="/first">#{prefix} forbidden first</a></li>
+            <li><a href="/second">#{prefix} forbidden second</a></li>
+          </ul></div>
+        HTML
+      end.join
+    end
+    content = <<~HTML
+      <nav><section><h2>Browse the site</h2><p>Choose a site section.</p><div>#{groups.call("Navigation")}</div></section></nav>
+      <section><h2>Select a setting</h2><p>Choose a setting below.</p><div role="listbox">#{groups.call("Control")}</div></section>
+    HTML
+    observe_narrative_lists(narrative_list_document(content: content)) do |_native, payload|
+      expect(payload.fetch('markdown')).not_to include('Navigation forbidden', 'Control forbidden'), payload.fetch('markdown')
+    end
+  end
+
 end

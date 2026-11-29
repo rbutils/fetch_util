@@ -163,6 +163,9 @@ function listOwnedCardMetadataContext(card) {
 function listItemContextValues(item, primaryUrls, primaryRecordKeys, readTableHeaders) {
   if (item.groupLabel != null) return item.groupLabel ? [item.groupLabel] : [];
   if (!listItemOwnsCardContext(item, primaryRecordKeys)) return [];
+  if (item.sourceOrderedDescriptiveListRecord && item.card && item.card.children.length === 2) {
+    return [listTextWithReferences(item.card.children[1])].filter(Boolean);
+  }
   if (item.sourceOwnedLegacyPeerContext) return item.detail ? [item.detail] : [];
   var card = item.card;
   var rowDetail = card && card.matches && card.matches("tr") ? stripGenericListControlPhrases(item.detail) : "";

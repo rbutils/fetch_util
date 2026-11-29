@@ -234,7 +234,7 @@
     return proven;
   }
 
-  function stripNavigationLeaks(root) {
+  function stripNavigationLeaks(root, preservedContent) {
     // ARIA roles: navigation, menubar, menu, toolbar, complementary (sidebar), banner (header), contentinfo (footer)
     root.querySelectorAll("[role='navigation'], [role='menubar'], [role='menu'], [role='toolbar'], [role~='complementary' i], [role='banner'], [role='contentinfo'], [aria-label*='navigation' i], [aria-label*='menu' i], [aria-label*='breadcrumb' i], [aria-label*='sidebar' i], [class~='breadcrumb' i], [class~='breadcrumbs' i]").forEach(function(el) {
       if (el.matches("aside[data-fetchutil-editorial-aside]")) return;
@@ -249,6 +249,7 @@
 
     // Strip generic sidebar/toc/rail/menu containers by class pattern when link-dense.
     root.querySelectorAll("[class*='sidebar'], [class*='side-nav'], [class*='sidenav'], [class*='left-rail'], [class*='right-rail'], [class*='article-drawer'], [class*='toc-drawer'], [class*='table-of-contents'], [class*='mobile-menu'], [class*='mobile-nav'], [class*='hamburger-menu'], [class*='toc']").forEach(function(el) {
+      if (preservedContent && preservedContent(el)) return;
       if (el.closest("[data-fetchutil-page-overview]") && el.querySelector("[data-fetchutil-project-reference]")) return;
       if (homepageRootPath() && el.parentNode && el.matches("[class*='sidebar'], [class*='left-rail'], [class*='right-rail']") &&
           !el.closest("nav, header, footer, aside, [role='navigation'], [role='menu'], [role='menubar'], [role='complementary']") &&

@@ -209,7 +209,7 @@
         var key = card.canonicalKey || sectionCanonicalKey(card.url);
         var time = normalizeText(card.time || "");
         var times = material[key];
-        if (!card.sourceOrderedHeadingCard && !sectionArticleRecordOwnsHeading(card) &&
+        if (!card.sourceOrderedHeadingCard && !card.sourceOrderedDescriptiveListRecord && !sectionArticleRecordOwnsHeading(card) &&
             times && (!time || !times.length || times.indexOf(time) >= 0)) return false;
         if (!times) times = material[key] = [];
         if (time) times.push(time);
@@ -233,6 +233,10 @@
   function sectionedListExtraction(root, options) {
     if (typeof articleRouteFocalContent === "function" && articleRouteFocalContent()) return null;
     var regions = sectionRegions(root, options);
+    while (regions.length === 1 && regions[0].node !== root) {
+      root = regions[0].node;
+      regions = sectionRegions(root, options);
+    }
     if (regions.length < 2) return null;
 
     var items = [];

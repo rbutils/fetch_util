@@ -37,6 +37,7 @@ RSpec.describe "section card score selection" do
             const genericListNestedCardReplaces = () => false;
             const cardOwnedNodes = (_card, selector) => selector === "a[href]" ? links : [{}];
             const genericListDirectAnchorCard = () => false;
+            const sectionDescriptiveListRecord = () => null;
             const listLinkCandidate = (link, owner, receivedContext, unsafe) => {
               if (owner !== card || receivedContext !== context || unsafe !== true) {
                 throw new Error("candidate arguments changed");

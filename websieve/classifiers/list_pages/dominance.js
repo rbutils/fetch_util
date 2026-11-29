@@ -203,8 +203,9 @@
     if (genericListControlText(text) || genericListCardDiscussionLink(link)) return null;
     var routeCandidate = { card: container, sourceNode: link };
     if (!applyLinkedNarrativeRouteIdentity(routeCandidate, resolvedPath || href)) return null;
-    if (/\/(privacycontrols?|privacy|cookies?|consent)\b/i.test(resolvedPath || href) && text.length < 80) return null;
-    if ((!group && looksLikeFooterLink(text, routeCandidate.sourceOwnedNarrativeRoute ? "" : href)) || (!producerProvenTitle &&
+    var captionedContent = context.captionedContentLinks && context.captionedContentLinks.has(link);
+    if (!captionedContent && /\/(privacycontrols?|privacy|cookies?|consent)\b/i.test(resolvedPath || href) && text.length < 80) return null;
+    if ((!group && !captionedContent && looksLikeFooterLink(text, routeCandidate.sourceOwnedNarrativeRoute ? "" : href)) || (!producerProvenTitle &&
         (listChromeNode(link) || listChromeNode(link.parentElement) || listChromeAncestor(link)))) return null;
     if (genericListFigureCollectionRejectsLink(link, container, context.figureCollections)) return null;
 
