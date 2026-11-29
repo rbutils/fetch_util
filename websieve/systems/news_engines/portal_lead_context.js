@@ -230,7 +230,8 @@
             visible.querySelector("a[href], button, input, select, textarea, form, nav, details")) return null;
         var headingMarkdown = markdownFor(visible.outerHTML).trim();
         return headingMarkdown ? [{ node: context.node, markdown: headingMarkdown }]
-          .concat(homepageLeadRepeatedTextRows(context.node, itemCards)) : null;
+          .concat(homepageLeadRepeatedTextRows(context.node, itemCards),
+            homepageLeadInformationalCards(context.node, itemCards)) : null;
       } else {
         var words = text.split(/\s+/).filter(Boolean).length;
         if (text.length < 30 || text.length > 2000 || words < 4) return null;

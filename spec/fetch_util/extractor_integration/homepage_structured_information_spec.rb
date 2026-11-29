@@ -32,6 +32,67 @@ RSpec.describe 'Homepage structured information' do
     JS
   end
 
+  it 'retains independent unlinked informational cards between selected records' do
+    html = '<main><article><a href="/one">First record</a></article>' \
+           '<section><h2>Perfect For</h2><div class="grid">' \
+           '<div><div class="use-case-card"><h3>Desktop Applications</h3>' \
+           '<p>Reliable updates for native desktop and cross-platform applications.</p></div></div>' \
+           '<div><div class="use-case-card"><h3>Development Teams</h3>' \
+           '<p>Automated deployment workflows and version management for teams.</p></div></div>' \
+           '</div></section><article><a href="/two">Second record</a></article></main>'
+    with_url_page('https://publication.example.test/', html) do |page|
+      page.add_script_tag(content: structured_information_probe)
+      result = page.evaluate('structuredInformationProbe(document.querySelector("main"))')
+      expect(result.fetch('markdown')).to match(
+        /First record.*Perfect For.*Desktop Applications.*Reliable updates.*Development Teams.*Automated deployment.*Second record/m
+      )
+      expect(result.fetch('unchanged')).to be(true)
+    end
+  end
+
+  it 'does not import interactive, hidden, or selected card material as informational cards' do
+    cards = '<div><div class="card"><h3>Alpha audience</h3><p>Published audience explanation for readers.</p></div></div>' \
+            '<div><div class="card"><h3>Beta audience</h3><p>Another audience explanation for readers.</p></div></div>'
+    cases = [
+      cards.sub('class="card"', 'class="card" hidden'),
+      cards.sub('class="card"', 'class="card" onclick="void 0"'),
+      cards.sub('Published audience', '<a href="/target">Published</a> audience'),
+      cards.sub('class="card"', 'class="card" role="button"')
+    ]
+    with_url_page('https://publication.example.test/', '<main></main>') do |page|
+      page.add_script_tag(content: structured_information_probe)
+      cases.each do |fragment|
+        result = page.evaluate_func(<<~JS, fragment)
+          fragment => {
+            const root = document.querySelector('main');
+            root.innerHTML = '<article><a href="/one">First record</a></article>' +
+              '<section><h2>Audiences</h2><div>' + fragment + '</div></section>' +
+              '<article><a href="/two">Second record</a></article>';
+            return structuredInformationProbe(root);
+          }
+        JS
+        expect(result.fetch('markdown')).not_to include('Alpha audience', 'Beta audience')
+        expect(result.fetch('unchanged')).to be(true)
+      end
+    end
+  end
+
+  it 'omits hidden descendants within informational card text' do
+    html = '<main><article><a href="/one">First record</a></article>' \
+           '<section><h2>Audiences</h2><div>' \
+           '<div class="card"><h3>Alpha<span hidden> secret title</span></h3>' \
+           '<p>Visible explanation<span hidden> secret explanation</span> for readers.</p></div>' \
+           '<div class="card"><h3>Beta</h3><p>Another visible explanation for readers.</p></div>' \
+           '</div></section></main>'
+    with_url_page('https://publication.example.test/', html) do |page|
+      page.add_script_tag(content: structured_information_probe)
+      result = page.evaluate('structuredInformationProbe(document.querySelector("main"))')
+      expect(result.fetch('markdown')).to include('Alpha', 'Visible explanation', 'Beta')
+      expect(result.fetch('markdown')).not_to include('secret title', 'secret explanation')
+      expect(result.fetch('unchanged')).to be(true)
+    end
+  end
+
   it 'retains adjacent repeated visible text fields in source order without changing the page' do
     html = <<~HTML
       <!doctype html><html><head><title>Public museum latest events</title></head><body><main>
