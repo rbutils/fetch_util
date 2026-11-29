@@ -239,6 +239,15 @@
       narrativeRoutes: selectedItems && selectedItems.some(function(item) { return item.sourceOwnedNarrativeRoute; })
     });
     if (!leadRoot) return null;
+    var selected = sectioned && sectioned.listExtraction;
+    var mappedLead = selected && selected.sourceClones && selected.sourceClones.get(leadRoot.root);
+    var resourceGroups = selected && selected.sourceClones ?
+      readabilitySectionResourceCardGroups(selected.root, selected.sourceClones) : new Map();
+    var leadOwnsResources = Array.from(resourceGroups.values()).some(function(source) {
+      return leadRoot.root.contains(source);
+    });
+    if (selected && selected.sourceBodyMarkdown && mappedLead && selected.root.contains(mappedLead) &&
+        leadOwnsResources) return codeAwareHomepageList(sectioned);
     leadRoot = homepageLeadForSelectedMaterial(leadRoot, sectioned);
     var supplemented = supplementedHomepageLead(leadRoot, sectioned);
     if (!supplemented) leadRoot = homepageLeadWithSelectedShortRecords(leadRoot, sectioned);

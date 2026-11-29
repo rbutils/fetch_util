@@ -19,6 +19,11 @@
     }
     applyListSourceTableContext(best);
     preserveListBodyImageMarkdown(best);
+    if (!best.sourceTableMarkdown && best.sourceClones &&
+        readabilitySectionResourceCardGroups(best.root, best.sourceClones).size) {
+      best.sourceBodyMarkdown = markdownFor(listBodyMarkdownHtml(best.root), false, false, true, convertListBodyMarkdown);
+      best.markdown = best.sourceBodyMarkdown;
+    }
     applyListFooterDataMarkdown(best);
   }
 

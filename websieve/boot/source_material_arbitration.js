@@ -1,5 +1,6 @@
   function sourceMaterialBlocksListCandidate(content, candidate, metadata) {
-    return sourceOwnedArticleProseListLoss(content, candidate) ||
+    return sourceOwnedResourceOverviewRetained(content, candidate) ||
+      sourceOwnedArticleProseListLoss(content, candidate) ||
       sourceOwnedRenderedDocumentListLoss(content, candidate) ||
       sourceOwnedTypedRuntimeDetailListLoss(content, candidate) ||
       listCandidateLosesArticleMaterial(content, candidate) ||

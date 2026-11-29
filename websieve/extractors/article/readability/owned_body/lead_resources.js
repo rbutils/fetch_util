@@ -89,6 +89,8 @@
     var codeExampleBlocks = readabilityOwnedCodeExampleBlocks(root, sourceClones);
     var referenceBlocks = readabilityOwnedReferenceWrappers(root, sourceClones);
     var nestedTables = readabilityOwnedNestedResourceTables(root, sourceClones);
+    var sectionCards = readabilitySectionResourceCardGroups(root, sourceClones);
+    var headingCardContainers = readabilitySectionHeadingCardContainers(root, sourceClones);
     preserveReadabilityOwnedTableCells(reader, nestedTables);
     var attribute = "data-fetchutil-reader-source-resource";
     var blocks = new WeakSet();
@@ -103,11 +105,12 @@
       var referenceTable = source.localName === "table" && clone.localName === "table" &&
         (referenceBlocks.has(clone) || nestedResource || tableContext);
       var cardAction = cardActionBlocks && cardActionBlocks.has(clone);
+      var sectionCard = sectionCards.has(clone) || headingCardContainers.has(clone);
       if ((!referenceTable && (source.localName !== "div" || clone.localName !== "div")) || !root.contains(clone) ||
-          (!nestedResource && !cardAction && !tableContext && !linkedButton && !headingBlocks.has(clone) && !programBlocks.has(clone) && !codeExampleBlocks.has(clone) && !referenceBlocks.has(clone) &&
+          (!nestedResource && !cardAction && !sectionCard && !tableContext && !linkedButton && !headingBlocks.has(clone) && !programBlocks.has(clone) && !codeExampleBlocks.has(clone) && !referenceBlocks.has(clone) &&
             !sections.some(function(section) { return section.contains(source); }))) return;
       if (source.closest(excluded) || elementSubtreeHidden(source) || clone.hasAttribute(attribute)) return;
-      if (!nestedResource && !cardAction && !tableContext && !linkedButton && !headingBlocks.has(clone) && !programBlocks.has(clone) && !codeExampleBlocks.has(clone) && !referenceBlocks.has(clone) &&
+      if (!nestedResource && !cardAction && !sectionCard && !tableContext && !linkedButton && !headingBlocks.has(clone) && !programBlocks.has(clone) && !codeExampleBlocks.has(clone) && !referenceBlocks.has(clone) &&
           !readabilityMappedLeadResources(source, clone, sourceClones)) return;
       var identity = marker + ":" + originals.length;
       clone.setAttribute(attribute, identity);

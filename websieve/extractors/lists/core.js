@@ -8,7 +8,8 @@
       (node === document.body || node === primaryMainSourceNode || primaryMainSourceNode.contains(node)) ?
       primaryMainSourceNode : (renderOwnerSourceNode && renderOwnerSourceNode.contains(node) ? renderOwnerSourceNode : node);
     var tableContext = listSourceTableContext(cloneSource);
-    var elementMap = repeatedCollection || options.institutionalCaseIndex || options.materialResultsOwner ||
+    var resourceCardCandidate = cloneSource.querySelector("section > div > section");
+    var elementMap = repeatedCollection || options.institutionalCaseIndex || options.materialResultsOwner || resourceCardCandidate ||
       options.portalRoot || tableContext ? new Map() : null;
     var clonedSourceRoot = visibleListClone(cloneSource, options.preservedRoots, elementMap, options.portalRoot);
     var clonedPrimaryMain = elementMap && primaryMainSourceNode && elementMap.get(primaryMainSourceNode);
