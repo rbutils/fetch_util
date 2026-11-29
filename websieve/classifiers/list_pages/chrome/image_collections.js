@@ -2,8 +2,8 @@
 
   function listImageCollectionEventSources(root) {
     return [root].concat(Array.from(root.querySelectorAll("*"))).filter(function(node) {
-      return !!node.closest("main, [role='main']") && (listImageCollectionEventOwners.has(node) ||
-        Array.from(node.attributes || []).some(function(attribute) { return /^on/i.test(attribute.name); }));
+      return listImageCollectionEventOwners.has(node) ||
+        Array.from(node.attributes || []).some(function(attribute) { return /^on/i.test(attribute.name); });
     });
   }
 

@@ -209,4 +209,23 @@ RSpec.describe 'Physically owned unlinked image collections' do
       expect(payload.fetch('markdown')).not_to include('Selected Composers', '/people/person-0.webp', 'collection_control')
     end
   end
+
+  it 'records event boundaries on detached clone roots without a main landmark' do
+    root = File.expand_path('../../..', __dir__)
+    source = File.readlines("#{root}/websieve/manifest.txt").map(&:strip)
+                 .reject { |path| path.empty? || path.start_with?('#') }
+                 .map { |path| File.read("#{root}/websieve/#{path}") }.join("\n")
+    source = source.sub('})(window);', 'global.__eventSources = listImageCollectionEventSources; })(window);')
+    with_url_page('https://catalogue.example.test/', '<html><body><main></main></body></html>') do |page|
+      page.add_script_tag(content: source)
+      result = page.evaluate(<<~JS)
+        (() => {
+          const root = document.createElement('div');
+          root.innerHTML = '<div onclick="control()"><span onfocus="control()">Label</span></div><p>Safe</p>';
+          return __eventSources(root).map(node => node.localName);
+        })()
+      JS
+      expect(result).to eq(%w[div span])
+    end
+  end
 end
