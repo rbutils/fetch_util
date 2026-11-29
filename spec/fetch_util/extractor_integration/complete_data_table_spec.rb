@@ -188,6 +188,56 @@ RSpec.describe 'Complete physical data-table selection' do
     end
   end
 
+  it 'retains visible sortable column labels without retaining their buttons or hidden text' do
+    html = <<~HTML
+      <html><head><title>Independent catalogue</title></head><body><main>
+      <table><thead><tr>
+        <th scope="col" aria-sort="ascending"><button type="button"><span>Column Name</span><span hidden>Private sort state</span></button></th>
+        <th scope="col">Description</th>
+        <th scope="col" class="forge-table-head__cell--sortable"><button type="button"><span>Data Type</span></button></th>
+      </tr></thead><tbody>
+        <tr><td>Temperature</td><td>A complete measurement of the observed temperature in each region.</td><td>Number</td></tr>
+        <tr><td>Precipitation</td><td>A complete measurement of the observed precipitation in each region.</td><td>Number</td></tr>
+      </tbody></table></main></body></html>
+    HTML
+    with_url_page('https://data.publication.example.test/catalogue', html) do |page|
+      before = page.evaluate('document.body.innerHTML')
+      payload = extract_payload(page)
+      body = Nokogiri::HTML5.fragment(payload.fetch('html'))
+      expect(body.css('th').map(&:text)).to eq(['Column Name', 'Description', 'Data Type'])
+      expect(body.css('th').map { |cell| cell['scope'] }).to eq(%w[col col col])
+      expect(body.css('button')).to be_empty
+      expect(payload.fetch('markdown')).to include('Column Name', 'Description', 'Data Type')
+      expect(payload.fetch('markdown')).not_to include('Private sort state')
+      expect(page.evaluate('document.body.innerHTML')).to eq(before)
+    end
+  end
+
+  it 'does not promote disclosure, popup, mismatched-label, or action controls into table headings' do
+    html = <<~HTML
+      <html><head><title>Independent catalogue</title></head><body><main>
+      <table><thead><tr>
+        <th><button aria-expanded="false">Private disclosure</button></th>
+        <th><button aria-haspopup="menu">Private menu</button></th>
+        <th><button aria-label="Different action">Private action</button></th>
+        <th><button>Ordinary action</button></th>
+        <th aria-sort="ascending"><button aria-haspopup="menu">Sortable popup</button></th>
+        <th aria-sort="none"><button aria-label="Different name">Sortable mismatch</button></th>
+        <th>Public description</th>
+      </tr></thead><tbody>
+        <tr><td>One</td><td>Two</td><td>Three</td><td>Four</td><td>Five</td><td>Six</td><td>These complete observations are available without any private interface controls.</td></tr>
+      </tbody></table></main></body></html>
+    HTML
+    with_url_page('https://data.publication.example.test/catalogue', html) do |page|
+      before = page.evaluate('document.body.innerHTML')
+      payload = extract_payload(page)
+      expect(payload.fetch('markdown')).to include('Public description')
+      expect(payload.fetch('markdown')).not_to include('Private disclosure', 'Private menu', 'Private action', 'Ordinary action',
+                                                       'Sortable popup', 'Sortable mismatch')
+      expect(page.evaluate('document.body.innerHTML')).to eq(before)
+    end
+  end
+
   it 'uses the owned introduction after a relative static-homepage trail' do
     html = publication_html.sub(/<meta name='description'[^>]*>/, '')
     html = html.sub('<h1>', "<div class='page-path'><a href='index.html'>Home</a> › Regional measurements</div><h1>")

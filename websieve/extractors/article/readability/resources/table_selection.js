@@ -103,6 +103,40 @@
     });
   }
 
+  function preserveReadabilitySortableTableHeadings(entry, sourceClones) {
+    Array.from(entry.source.rows[0].cells).forEach(function(cell) {
+      if (cell.localName !== "th") return;
+      var buttons = cell.querySelectorAll("button");
+      if (buttons.length !== 1) return;
+      var button = buttons[0];
+      var mappedCell = sourceClones.get(cell);
+      var mappedButton = sourceClones.get(button);
+      var sortState = cell.getAttribute("aria-sort");
+      var sortable = ["ascending", "descending", "none", "other"].includes(sortState) ||
+        cell.classList.contains("forge-table-head__cell--sortable");
+      if (!mappedCell || !mappedButton || !entry.clone.contains(mappedCell) ||
+          !mappedCell.contains(mappedButton) || !sortable || elementSubtreeHidden(button) ||
+          button.matches("[aria-expanded], [aria-haspopup], [aria-controls]") ||
+          button.querySelector("a, button, input, select, textarea, [role='button']")) return;
+      var text = normalizeText(mappedButton.textContent);
+      if (!text || normalizeText(mappedCell.textContent) !== text ||
+          (button.hasAttribute("aria-label") && normalizeText(button.getAttribute("aria-label")) !== text)) return;
+      var walker = button.ownerDocument.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        var part = walker.currentNode;
+        var mapped = sourceClones.get(part);
+        if (!mapped || !mappedButton.contains(mapped)) {
+          if (part.parentElement && elementSubtreeHidden(part.parentElement)) continue;
+          return;
+        }
+        if (mapped.nodeValue !== part.nodeValue) return;
+      }
+      var replacement = mappedButton.ownerDocument.createElement("span");
+      while (mappedButton.firstChild) replacement.appendChild(mappedButton.firstChild);
+      mappedButton.replaceWith(replacement);
+    });
+  }
+
   function preserveReadabilityDataTableSelection(reader, root, sourceClones, metadata, sourceIdentities, headingRoles) {
     var tables = new WeakMap();
     var headings = new WeakSet();
@@ -123,6 +157,7 @@
       }
     });
     selected.forEach(function(entry) {
+      preserveReadabilitySortableTableHeadings(entry, sourceClones);
       for (var parent = entry.source.parentElement; parent; parent = parent.parentElement) {
         var mapped = sourceClones.get(parent);
         if (!mapped || !root.contains(mapped) || !readabilityMappedDataTableWrapper(parent, mapped, sourceClones, tables)) break;
