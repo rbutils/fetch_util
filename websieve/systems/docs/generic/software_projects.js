@@ -134,7 +134,16 @@
     });
     if (!documentation.size && !productOverviewRoot) return null;
 
-    var root = productOverviewRoot || visibilityPrunedClone(document.body, document);
+    var sourceClones = new WeakMap();
+    var root = productOverviewRoot || visibilityPrunedClone(document.body, document, sourceClones);
+    if (!productOverviewRoot) {
+      document.body.querySelectorAll("button").forEach(function(button) {
+        var copy = sourceClones.get(button);
+        if (copy && sourceQuestionAnswerHeading(button) && nestedDisclosureContents(button, true)) {
+          preserveNestedDisclosureHeading(copy, true);
+        }
+      });
+    }
     preserveProjectReleaseNotes(root);
     root = cleanClone(root);
     root.querySelectorAll("div, section").forEach(function(node) {

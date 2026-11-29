@@ -235,8 +235,8 @@
     return materializeHttpAttributes(clone, true);
   }
 
-  function meaningfulDisclosureHeading(el, heading, text) {
-    if (!heading || !text || !/^(true|false)$/.test(el.getAttribute("aria-expanded") || "")) return false;
+  function meaningfulDisclosureHeading(el, heading, text, sourceQuestion) {
+    if (!heading || !text || (!sourceQuestion && !/^(true|false)$/.test(el.getAttribute("aria-expanded") || ""))) return false;
     var popup = el.getAttribute("aria-haspopup");
     if (popup && popup !== "false") return false;
     if (heading.closest("nav, form, [role~='navigation' i], [role~='menu' i], [role~='menubar' i], [role~='toolbar' i]")) return false;

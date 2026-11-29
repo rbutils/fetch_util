@@ -31,7 +31,7 @@ function nestedDisclosureResourceLink(link) {
   return true;
 }
 
-function nestedDisclosureContents(button) {
+function nestedDisclosureContents(button, sourceQuestion) {
   if (!button || button.localName !== "button") return null;
   var headings = button.querySelectorAll("h1, h2, h3, h4, h5, h6");
   if (headings.length !== 1 || button.closest("[inert], [aria-hidden='true' i], pre, code, kbd, samp") ||
@@ -43,7 +43,7 @@ function nestedDisclosureContents(button) {
   if (heading.closest("[inert], [aria-hidden='true' i]") || elementVisuallyHidden(heading)) return null;
   if (button.querySelector("button, input, select, textarea, [contenteditable='true']")) return null;
   var text = normalizeText(heading.innerText || heading.textContent || "");
-  if (!meaningfulDisclosureHeading(button, heading, text)) return null;
+  if (!meaningfulDisclosureHeading(button, heading, text, sourceQuestion)) return null;
 
   var links = Array.from(button.querySelectorAll("a[href]")).filter(function(link) {
     return !heading.contains(link) && nestedDisclosureResourceLink(link);
@@ -85,8 +85,8 @@ function nestedDisclosureHeading(button) {
   return contents && contents.heading;
 }
 
-function preserveNestedDisclosureHeading(button) {
-  var contents = nestedDisclosureContents(button);
+function preserveNestedDisclosureHeading(button, sourceQuestion) {
+  var contents = nestedDisclosureContents(button, sourceQuestion);
   if (!contents) return null;
   var fragment = button.ownerDocument.createDocumentFragment();
   contents.pieces.forEach(function(piece) {

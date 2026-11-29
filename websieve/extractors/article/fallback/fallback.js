@@ -114,6 +114,11 @@
         focalOwnership = null;
       }
     }
+    node.querySelectorAll("button").forEach(function(button) {
+      var copy = sourceClones.get(button);
+      if (copy && visibleNode.contains(copy) && sourceQuestionAnswerHeading(button) &&
+          nestedDisclosureContents(button, true)) preserveNestedDisclosureHeading(copy, true);
+    });
     stripSourceOwnedTerminalArticleFurniture(visibleNode, sourceClones);
     var markedVisibleNode = commentCopies.clone(renderVisibleNode);
     markTerminalArticleLinkCollections(markedVisibleNode);

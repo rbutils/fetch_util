@@ -144,16 +144,34 @@
     }
   }
 
+  function sourceQuestionAnswerHeading(button) {
+    var item = button.parentElement;
+    var group = item && item.parentElement;
+    if (!group || item.firstElementChild !== button || sourceOwnershipInChrome(button) ||
+        button.closest("form, [role='menu'], [role='toolbar']")) return false;
+    function questionItem(node) {
+      var control = node.firstElementChild;
+      if (!control || control.localName !== "button" || elementVisuallyHidden(control)) return false;
+      var heading = control.querySelector("h1, h2, h3, h4, h5, h6");
+      var answer = control.nextElementSibling;
+      return !!(heading && /\?\s*$/.test(normalizeText(heading.textContent)) && answer &&
+        answer.matches("p, div, section") && !elementVisuallyHidden(answer) && normalizeText(answer.textContent));
+    }
+    return questionItem(item) && Array.from(group.children).filter(questionItem).length >= 2;
+  }
+
   function preserveReadabilityDisclosureHeadings(root, sourceClones) {
     sourceClones.forEach(function(clone, source) {
       if (!source || source.localName !== "button" || !clone || clone.localName !== "button" || !root.contains(clone)) return;
       var nestedHeadings = source.querySelectorAll("h1, h2, h3, h4, h5, h6");
       if (nestedHeadings.length) {
-        var sourceNestedHeading = nestedDisclosureHeading(source);
+        var sourceQuestion = sourceQuestionAnswerHeading(source);
+        var sourceContents = nestedDisclosureContents(source, sourceQuestion);
+        var sourceNestedHeading = sourceContents && sourceContents.heading;
         var cloneNestedHeading = sourceNestedHeading && sourceClones.get(sourceNestedHeading);
         if (!cloneNestedHeading || !clone.contains(cloneNestedHeading) ||
             normalizeText(sourceNestedHeading.textContent) !== normalizeText(cloneNestedHeading.textContent)) return;
-        preserveNestedDisclosureHeading(clone);
+        preserveNestedDisclosureHeading(clone, sourceQuestion);
         return;
       }
       var sourceHeading = source.parentElement && source.parentElement.closest("h1, h2, h3, h4, h5, h6");
