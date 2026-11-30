@@ -182,7 +182,7 @@ RSpec.describe 'Physical visibility of list descriptions' do
         'International publications', *3.times.map { |index| "Independent publication number #{index + 3}" }
       ]
       expect(rendered.css('h2').map(&:text)).to eq(expected_headings)
-      expect(rendered.css('p').map(&:text)).to eq(Array.new(6, 'This independent account preserves its complete separately authored explanation.'))
+      expect(rendered.css('p').map(&:text)).to eq(Array.new(6, 'This independent account preserves its complete separately authored explanation.') + ['Optional context'])
     end
   end
 end
