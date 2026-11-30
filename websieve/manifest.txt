@@ -75,6 +75,7 @@ core/dom/visibility/indexed_source.js
 core/dom/visibility/subtree.js
 core/dom/visibility/projected_clone.js
 core/dom/visibility/prune.js
+core/dom/cleanup/svg_chart_labels.js
 core/dom/cleanup/svg_text.js
 core/dom/cleanup/footer_data.js
 core/dom/cleanup/editorial_frames.js

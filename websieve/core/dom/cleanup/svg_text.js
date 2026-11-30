@@ -141,6 +141,22 @@
       if (!nodes.length) {
         var name = svgDeclaredImageName(svg);
         if (!name) return;
+        var chartLabels = svgRepeatedChartLabels(svg);
+        if (chartLabels.length) {
+          var chart = root.ownerDocument.createElement("figure");
+          var caption = root.ownerDocument.createElement("figcaption");
+          caption.textContent = name;
+          chart.appendChild(caption);
+          var values = root.ownerDocument.createElement("ul");
+          chartLabels.forEach(function(label) {
+            var item = root.ownerDocument.createElement("li");
+            item.textContent = label;
+            values.appendChild(item);
+          });
+          chart.appendChild(values);
+          svg.replaceWith(chart);
+          return;
+        }
         var alternative = root.ownerDocument.createElement("span");
         alternative.textContent = name;
         svg.replaceWith(alternative);
