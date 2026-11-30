@@ -26,5 +26,8 @@ function deferredListFinalizationMarkdown(content, metadata, markdown) {
     content.textContent = markdown;
   }
   if (listLikeContent) markdown = listMarkdownWithPresentationUrls(markdown);
+  if (listLikeContent && content.sourceOwnedListIntroductionMarkdown) {
+    markdown = content.sourceOwnedListIntroductionMarkdown + "\n\n" + markdown;
+  }
   return markdown;
 }
