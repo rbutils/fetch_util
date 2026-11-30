@@ -1654,6 +1654,8 @@ RSpec.describe "extract asset bundle" do
         extractors/lists/description/leads.js
         extractors/lists/description/rich_prose.js
         extractors/lists/description/homepage_information.js
+        extractors/lists/description/disclosure_labels.js
+        extractors/lists/description/program.js
       ], "extractors/lists/description_parts.js"],
       ["extractors/lists/description_parts.js", %w[
         extractors/lists/generic/records/flat_extraction.js

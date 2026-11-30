@@ -139,6 +139,7 @@
     if (sectioned && !flatCoverage) {
       var sectionDescriptionParts = listDescriptionParts(root, sectioned.items, {
         excludeRecordCards: true,
+        includeDisclosureLabels: true,
         preserveUnselectedRecordMaterial: true,
         includeInlineProse: true,
         pageTitles: pageTitles,
@@ -181,7 +182,7 @@
     if (flatCoverage && !flatCoverage.markdown) {
       var flatDescriptions = listDescriptionParts(root, items, {
         preserveUnselectedRecordMaterial: true,
-        includeInlineProse: true, preserveTextLengths: true,
+        includeInlineProse: true, preserveTextLengths: true, includeDisclosureLabels: true,
         pageTitles: pageTitles, preserveUnrepresentedText: true,
         sectionLabels: sectioned.regions.map(function(region) { return region.label; }),
         suppressRepresentedText: true,

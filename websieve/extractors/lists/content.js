@@ -2,6 +2,7 @@
     if (!best.sectionCount) {
       var descriptions = listDescriptionParts(best.root, best.items, {
         preserveUnrepresentedText: true,
+        includeDisclosureLabels: true,
         sourceOwnedDescriptionNodes: best.sourceOwnedDescriptionNodes,
         sourceOwnedResultCountNodes: best.sourceOwnedResultCountNodeSet
       });

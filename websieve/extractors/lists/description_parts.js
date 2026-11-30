@@ -130,20 +130,6 @@
     }).filter(function(part) { return part.markdown; });
   }
 
-  function listDescriptionProgramPart(program, items) {
-    if (program.closest("a[href], table, nav, form, button, menu, dialog, [role='navigation'], [role='menu'], [role='toolbar'], [role='dialog'], [role='button'], [role='tab'], [role='menuitem']")) return null;
-    if ((items || []).some(function(item) {
-      return [item.card, item.contentCard, item.sourceNode].some(function(owner) {
-        return owner && owner.contains(program);
-      });
-    })) return null;
-    var sourceClones = new Map();
-    var clone = visibilityPrunedClone(program, document, sourceClones);
-    restorePrunedNamedCodeTargets(program, sourceClones);
-    var markdown = markdownFor(clone.outerHTML).trim();
-    return markdown ? { node: program, markdown: markdown, descriptiveProgram: true } : null;
-  }
-
   function listDescriptionParts(root, items, options) {
     var unselectedRecords = options && options.preserveUnselectedRecordMaterial ?
       listUnselectedArticleDescriptions(root, items) : { parts: [], covered: new WeakSet() };
@@ -187,8 +173,10 @@
     var pageTitles = (options && options.pageTitles || []).map(function(title) {
       return normalizeText(title).toLowerCase();
     }).filter(Boolean);
+    var renderedDisclosureLabels = new WeakSet();
     var selector = hasItems ? "h1, h2, h3, h4, h5, h6, p, blockquote, pre" : "h1, h2, h3, p, blockquote";
-    root.querySelectorAll(selector + (includeInlineProse ? ", div" : "")).forEach(function(el) {
+    root.querySelectorAll(selector + (includeInlineProse ? ", div" : "") +
+      (options && options.includeDisclosureLabels ? ", summary" : "")).forEach(function(el) {
       if (listLegacyTableRecordOwns(items, el)) return;
       if (listCardNodeHidden(el) || listNodeWithinClosedDisclosure(el)) return;
       var narrativeRecord = preserveSourceTitle && el.closest("article, li");
@@ -203,6 +191,8 @@
         return;
       }
       if (el.parentElement && el.parentElement.closest("blockquote, pre")) return;
+      var summaryOwner = el.parentElement && el.parentElement.closest("summary");
+      if (summaryOwner && renderedDisclosureLabels.has(summaryOwner)) return;
       if (el.tagName === "PRE") {
         var programPart = listDescriptionProgramPart(el, items);
         if (programPart) descParts.push(programPart);
@@ -212,6 +202,14 @@
       var inlineProse = el.tagName === "DIV";
       if (inlineProse && !listInlineDescriptionNode(el)) return;
       if (listDescriptionCardNode(el, items, options, itemValues, primaryReferences, primaryUrls)) return;
+      if (el.tagName === "SUMMARY") {
+        var labelPart = listDescriptionDisclosureLabel(el);
+        if (labelPart) {
+          descParts.push(labelPart);
+          renderedDisclosureLabels.add(el);
+        }
+        return;
+      }
       var leadPart = options && options.includeOwnedShortLeads === false ? null : listDescriptionLeadPart(el, root, items);
       if (leadPart) {
         descParts.push(leadPart);
@@ -284,7 +282,7 @@
     // Typed blocks belong to structured serialization, not prose/scoring evidence.
     var proseOptions = Object.assign({}, options, {
       includeNarrativeLists: false, includeOwnedShortLeads: false, includeRichProse: false,
-      includeHomepageInformation: false
+      includeHomepageInformation: false, includeDisclosureLabels: false
     });
     return listDescriptionParts(root, items, proseOptions).map(function(part) {
       return part.markdown;
