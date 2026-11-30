@@ -13,10 +13,12 @@
     var eventSources = listImageCollectionEventSources(node);
     var informationAsides = !!(node.querySelector && node.querySelector("aside")) && homepageRootPath();
     var featuredAsides = informationAsides && portalRoot;
-    var mapElements = !!elementMap || eventSources.length > 0 || !!informationAsides;
+    var formMetrics = homepageRootPath() && !!node.querySelector("form h1");
+    var mapElements = !!elementMap || eventSources.length > 0 || !!informationAsides || formMetrics;
     var sourceToVisible = mapElements ? new Map() : null;
     var visibleToCleaned = mapElements ? new Map() : null;
     pruneHiddenClone(node, clone, preservedRoots, null, false, sourceToVisible);
+    if (formMetrics) preserveHomepageFormMetrics(node, clone, sourceToVisible);
     var visibleToSource = featuredAsides ? new Map() : null;
     if (visibleToSource) sourceToVisible.forEach(function(visible, source) {
       visibleToSource.set(visible, source);

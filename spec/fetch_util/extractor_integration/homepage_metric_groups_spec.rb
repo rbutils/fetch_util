@@ -121,4 +121,39 @@ RSpec.describe FetchUtil::Extractor, "homepage metric groups" do
       expect(page.evaluate("window.__metricGroups()")).to eq([])
     end
   end
+
+  it "preserves a homepage search form's heading and linked metrics without its controls" do
+    metrics = (1..4).map do |number|
+      "<div><a href='/metric-#{number}'><div>#{number * 100}</div><div>Metric #{number}</div></a></div>"
+    end.join
+    form = "<form><h1>Public data search</h1><div>#{metrics}</div>" \
+           "<input name='query'><button>Search</button><a href='/advanced'>Advanced search</a></form>"
+    html = homepage_with_metrics("").sub("<h1>Public episodes</h1>", form)
+    with_url_page("https://podcast.example/", html) do |page|
+      before = page.evaluate("document.body.outerHTML")
+      result = described_class.new.extract(page)
+      expect(result.fetch("markdown")).to include("Public data search", "[100 Metric 1](https://podcast.example/metric-1)")
+      expect(result.fetch("markdown")).to include("400 Metric 4")
+      expect(result.fetch("html")).not_to include("name=\"query\"", "Advanced search")
+      expect(page.evaluate("document.body.outerHTML")).to eq(before)
+    end
+  end
+
+  it "rejects hidden and interactive form metric groups" do
+    entries = (1..3).map do |number|
+      "<div><a href='/metric-#{number}'><div>#{number * 100}</div><div>Metric #{number}</div></a></div>"
+    end.join
+    [
+      "<form><h1>Data search</h1><div hidden>#{entries}</div></form>",
+      "<form><h1>Data search</h1><div onclick='act()'>#{entries}</div></form>",
+      "<form><h1>Data search</h1><div>#{entries.sub("Metric 2", "<span hidden>Metric 2</span>")}</div></form>",
+      "<nav><form><h1>Data search</h1><div>#{entries}</div></form></nav>"
+    ].each do |form|
+      html = homepage_with_metrics("").sub("<h1>Public episodes</h1>", form)
+      with_url_page("https://podcast.example/", html) do |page|
+        result = described_class.new.extract(page)
+        expect(result.fetch("markdown")).not_to include("100 Metric 1")
+      end
+    end
+  end
 end
