@@ -107,7 +107,7 @@
         var mapped = sourceClones.get(link);
         if (link.localName !== "a" || !link.hasAttribute("download") || elementSubtreeHidden(link) ||
             mapped !== clone.children[index] || !mapped.hasAttribute("download") ||
-            link.querySelector("a, button, input, select, textarea, form, nav, iframe, object, embed, [role], [hidden], [aria-hidden='true']") ||
+            link.querySelector("a, button, input, select, textarea, form, nav, iframe, object, embed, [role], [hidden], [aria-hidden='true']:not(svg)") ||
             !link.querySelector("p")) return false;
         var destination = materializedHttpUrl(link.getAttribute("href"));
         return destination && materializedHttpUrl(mapped.getAttribute("href")) === destination &&

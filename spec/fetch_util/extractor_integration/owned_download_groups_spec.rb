@@ -29,7 +29,7 @@ RSpec.describe 'FetchUtil source-owned download groups' do
   end
 
   it 'requires complete mapped downloads and rejects interface and unsafe groups' do
-    cards = '<a download href="/data/a.csv"><p>First dataset</p></a>' \
+    cards = '<a download href="/data/a.csv"><svg aria-hidden="true"><path></path></svg><p>First dataset</p></a>' \
       '<a download href="/data/b.json"><p>Second dataset</p></a>'
     group = "<section><h2>Downloads</h2><div data-download-group>#{cards}</div></section>"
     cases = {
@@ -40,6 +40,7 @@ RSpec.describe 'FetchUtil source-owned download groups' do
       'navigation' => ["<nav>#{group}</nav>", false],
       'closed' => ["<details><summary>More</summary>#{group}</details>", false],
       'hidden' => [group.sub('<a download', '<a hidden download'), false],
+      'hidden content' => [group.sub('First dataset</p>', 'First dataset</p><span hidden>Secret</span>'), false],
       'unsafe' => [group.sub('/data/a.csv', 'javascript:void(0)'), false],
       'non-download' => [group.sub('<a download', '<a'), false],
       'button' => [group.sub('First dataset</p>', 'First dataset</p><button>Action</button>'), false]
