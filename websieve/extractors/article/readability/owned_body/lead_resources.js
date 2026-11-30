@@ -91,6 +91,7 @@
     var nestedTables = readabilityOwnedNestedResourceTables(root, sourceClones);
     var sectionCards = readabilitySectionResourceCardGroups(root, sourceClones);
     var headingCardContainers = readabilitySectionHeadingCardContainers(root, sourceClones);
+    var downloadGroups = readabilitySectionDownloadGroups(root, sourceClones);
     preserveReadabilityOwnedTableCells(reader, nestedTables);
     var attribute = "data-fetchutil-reader-source-resource";
     var blocks = new WeakSet();
@@ -105,7 +106,7 @@
       var referenceTable = source.localName === "table" && clone.localName === "table" &&
         (referenceBlocks.has(clone) || nestedResource || tableContext);
       var cardAction = cardActionBlocks && cardActionBlocks.has(clone);
-      var sectionCard = sectionCards.has(clone) || headingCardContainers.has(clone);
+      var sectionCard = sectionCards.has(clone) || headingCardContainers.has(clone) || downloadGroups.has(clone);
       if ((!referenceTable && (source.localName !== "div" || clone.localName !== "div")) || !root.contains(clone) ||
           (!nestedResource && !cardAction && !sectionCard && !tableContext && !linkedButton && !headingBlocks.has(clone) && !programBlocks.has(clone) && !codeExampleBlocks.has(clone) && !referenceBlocks.has(clone) &&
             !sections.some(function(section) { return section.contains(source); }))) return;

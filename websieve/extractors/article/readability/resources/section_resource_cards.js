@@ -84,6 +84,40 @@
     return groups;
   }
 
+  function readabilitySectionDownloadGroups(root, sourceClones) {
+    var groups = new WeakSet();
+    var excluded = "nav, header, footer, aside, form, button, details:not([open]), " +
+      "[role='navigation'], [role='complementary'], [role='dialog'], [role='menu'], [role='toolbar']";
+    sourceClones.forEach(function(clone, source) {
+      if (source.localName !== "div" || clone.localName !== "div" || !root.contains(clone) ||
+          source.closest(excluded) || elementSubtreeHidden(source)) return;
+      var section = source.parentElement;
+      if (!section || section.localName !== "section" || section.closest(excluded) ||
+          !section.closest("main, article, [role='main'], [itemprop~='articleBody']")) return;
+      var headings = Array.from(section.querySelectorAll("h2, h3, h4, h5, h6")).filter(function(heading) {
+        var mapped = sourceClones.get(heading);
+        return heading.closest("section") === section && !source.contains(heading) &&
+          !heading.closest(excluded) && !elementSubtreeHidden(heading) && mapped &&
+          root.contains(mapped) && !!normalizeText(mapped.textContent) &&
+          normalizeText(heading.textContent) === normalizeText(mapped.textContent);
+      });
+      if (!headings.length || source.children.length < 2 || source.children.length !== clone.children.length ||
+          normalizeText(source.textContent) !== normalizeText(clone.textContent)) return;
+      var valid = Array.from(source.children).every(function(link, index) {
+        var mapped = sourceClones.get(link);
+        if (link.localName !== "a" || !link.hasAttribute("download") || elementSubtreeHidden(link) ||
+            mapped !== clone.children[index] || !mapped.hasAttribute("download") ||
+            link.querySelector("a, button, input, select, textarea, form, nav, iframe, object, embed, [role], [hidden], [aria-hidden='true']") ||
+            !link.querySelector("p")) return false;
+        var destination = materializedHttpUrl(link.getAttribute("href"));
+        return destination && materializedHttpUrl(mapped.getAttribute("href")) === destination &&
+          normalizeText(link.textContent) === normalizeText(mapped.textContent);
+      });
+      if (valid) groups.add(clone);
+    });
+    return groups;
+  }
+
   function sourceOwnedResourceOverviewRetained(content, candidate) {
     if (!content || content.contentType !== "article" || !content.html ||
         !candidate || candidate.contentType !== "list" || !candidate.listExtraction) return false;
