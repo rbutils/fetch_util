@@ -27,6 +27,28 @@
     applyListFooterDataMarkdown(best);
   }
 
+  function preserveDirectTableHeading(result, best) {
+    var table = best.sourceNode;
+    if (!table || !table.isConnected || !table.matches("table") || table.parentElement !== document.body ||
+        elementVisuallyHidden(table)) return;
+    var heading = table.previousElementSibling;
+    if (!heading || !heading.matches("h1") || elementVisuallyHidden(heading) ||
+        heading.querySelector("a, button, input, img, video, audio, iframe") ||
+        Array.from(heading.querySelectorAll("*")).some(elementVisuallyHidden) ||
+        document.body.querySelectorAll("h1").length !== 1) return;
+    var text = normalizeText(heading.textContent || "");
+    if (!text || normalizeText(best.root.textContent || "").indexOf(text) !== -1) return;
+    var node = heading.nextSibling;
+    while (node && node !== table) {
+      if (node.nodeType === Node.TEXT_NODE && normalizeText(node.textContent || "")) return;
+      node = node.nextSibling;
+    }
+    var html = sanitizedHtml(heading.outerHTML);
+    var markdown = markdownFor(html).trim();
+    if (!markdown) return;
+    result.sourceOwnedListIntroductionMarkdown = markdown;
+  }
+
   function listContent(metadata, options) {
     options = options || {};
     var pageTitles = [metadata.title, document.title];
@@ -98,6 +120,7 @@
       portalRootEvidence: portalEvidence
     });
     result.listExtraction = best;
+    preserveDirectTableHeading(result, best);
     if (best.sourceFooterContactGroups) sourceOwnedFooterContactResults.set(result, result.html);
     result.listArbitrationMarkdown = rankedMarkdown;
     if (best.sectionMarkdownWithDescription) result.sectionMarkdownWithDescription = best.sectionMarkdownWithDescription;
