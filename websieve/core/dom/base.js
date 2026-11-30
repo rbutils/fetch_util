@@ -194,6 +194,7 @@
       });
     }
     materializeArticleOwnedFooters(clone);
+    preserveSourceDisclosureLabels(clone, elementMap);
     cleanupCookieChrome(clone);
     stripArticleWidgets(clone);
     if (stripEmptyCommentUi(clone)) return document.createElement("div");

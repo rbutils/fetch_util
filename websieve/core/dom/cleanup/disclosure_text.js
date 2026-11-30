@@ -21,6 +21,72 @@ function plainTextWithoutClosedDisclosures(html, text) {
   return rawText ? projected : normalizeText(projected);
 }
 
+function preserveSourceDisclosureLabels(root, sourceClones) {
+  if (!sourceClones || !sourceClones.forEach) return;
+  var idCounts = new Map();
+  var ownerDocument = null;
+  var buttons = [];
+  sourceClones.forEach(function(clone, source) {
+    if (!source || source.localName !== "button" || source.getAttribute("aria-expanded") !== "false" ||
+        !source.hasAttribute("aria-controls") || !clone || clone.localName !== "button" || !root.contains(clone)) return;
+    buttons.push([source, clone]);
+    if (!ownerDocument) ownerDocument = source.ownerDocument;
+  });
+  if (!ownerDocument) return;
+  ownerDocument.querySelectorAll("[id]").forEach(function(node) {
+    idCounts.set(node.id, (idCounts.get(node.id) || 0) + 1);
+  });
+  var labels = new WeakMap();
+  function ownedLabel(button) {
+    if (labels.has(button)) return labels.get(button);
+    var result = proveOwnedLabel(button);
+    labels.set(button, result);
+    return result;
+  }
+  function proveOwnedLabel(button) {
+    if (!button.isConnected || !button.closest("main, article, [role='main'], [itemprop~='articleBody' i]") ||
+        button.closest("nav, aside, form, dialog, [inert], [aria-hidden='true' i], pre, code, [role~='menu' i], [role~='toolbar' i]") ||
+        elementVisuallyHidden(button) || linkedButtonInsideClosedBody(button) ||
+        button.getAttribute("aria-expanded") !== "false" ||
+        button.matches("[aria-haspopup]:not([aria-haspopup='false']), [aria-pressed], [form], [formaction], " +
+          "[role~='tab' i], [role~='menuitem' i], [role~='switch' i], [role~='checkbox' i], [role~='radio' i]") ||
+        /^(submit|reset)$/i.test(button.getAttribute("type") || "")) return null;
+    var id = button.getAttribute("aria-controls");
+    if (!id || /\s/.test(id) || !button.id) return null;
+    var item = button.parentElement;
+    var panel = button.nextElementSibling;
+    if (!item || item.firstElementChild !== button || !panel || panel.id !== id ||
+        panel.getAttribute("aria-labelledby") !== button.id ||
+        !elementVisuallyHidden(panel) || !item.parentElement || !item.parentElement.parentElement) return null;
+    if (idCounts.get(id) !== 1 || idCounts.get(button.id) !== 1) return null;
+    if (button.querySelector("a, button, input, select, textarea, img, picture, svg:not([role='presentation']), video, audio, [contenteditable], [tabindex]")) return null;
+    var label = normalizeText(button.innerText || button.textContent || "");
+    if (!label || cookieNoticeText(label) || utilityHeadingText(label) || playerControlText(label) ||
+        BUTTON_ACTION_TEXT_PATTERN.test(label)) return null;
+    return { label: label, group: item.parentElement.parentElement, item: item.parentElement };
+  }
+  var groups = new WeakMap();
+  buttons.forEach(function(pair) {
+    var source = pair[0], clone = pair[1];
+    var proof = ownedLabel(source);
+    if (!proof || normalizeText(clone.textContent || "") !== proof.label) return;
+    var peers = groups.get(proof.group);
+    if (!peers) {
+      peers = Array.from(proof.group.children).filter(function(item) {
+        var button = item.querySelector("button");
+        var peer = button && ownedLabel(button);
+        return peer && peer.group === proof.group && peer.item === item;
+      });
+      groups.set(proof.group, peers);
+    }
+    if (peers.length < 2 || peers.indexOf(proof.item) === -1) return;
+    var replacement = clone.ownerDocument.createElement("p");
+    replacement.textContent = proof.label;
+    clone.replaceWith(replacement);
+    sourceClones.set(source, replacement);
+  });
+}
+
 function nestedDisclosureResourceLink(link) {
   if (!normalizeText(link.textContent || "") ||
       link.closest("[inert], [aria-hidden='true' i], nav, form, [role~='navigation' i], [role~='menu' i], " +
