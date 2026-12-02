@@ -69,10 +69,22 @@
     while (root.querySelector("[" + attribute + "]")) attribute += "-owned";
     var snapshots = sections.map(function(source) { return readerPhysicalSectionSnapshot(source, sourceClones); });
     if (snapshots.filter(Boolean).length < 2) return null;
+    var headingAttribute = "data-fetchutil-reader-physical-heading";
+    while (root.querySelector("[" + headingAttribute + "]")) headingAttribute += "-owned";
+    var headingSignatures = [];
+    sections.forEach(function(section, sectionIndex) {
+      section.querySelectorAll("h1").forEach(function(source) {
+        var copy = sourceClones.get(source);
+        if (!copy || !root.contains(copy) || elementVisuallyHidden(source) ||
+            source.closest("[inert], details:not([open]), " + inactiveListPanelSelector())) return;
+        copy.setAttribute(headingAttribute, String(headingSignatures.length));
+        headingSignatures.push({ section: sectionIndex, signature: readabilityHeadingRoleSignature(copy) });
+      });
+    });
     sections.forEach(function(source, index) {
       sourceClones.get(source).setAttribute(attribute, String(index));
     });
-    return { attribute: attribute, snapshots: snapshots };
+    return { attribute: attribute, snapshots: snapshots, headingAttribute: headingAttribute, headingSignatures: headingSignatures };
   }
 
   function restoreReaderPhysicalSections(article, context) {
@@ -119,6 +131,30 @@
         }
         next += 1;
       }
+    }
+    if (context.headingAttribute && context.headingSignatures) {
+      var marked = Array.from(template.content.querySelectorAll("[" + context.headingAttribute + "]"));
+      var counts = new Map();
+      marked.forEach(function(node) {
+        var id = node.getAttribute(context.headingAttribute);
+        counts.set(id, (counts.get(id) || 0) + 1);
+      });
+      marked.forEach(function(node) {
+        var id = node.getAttribute(context.headingAttribute);
+        node.removeAttribute(context.headingAttribute);
+        var index = Number(id);
+        var witness = context.headingSignatures[index];
+        var section = node.closest("[" + context.attribute + "]");
+        if (!valid || !/^(0|[1-9]\d*)$/.test(id) || counts.get(id) !== 1 ||
+            !witness || !section || section.getAttribute(context.attribute) !== String(witness.section) ||
+            node.localName !== "h2" || readabilityHeadingRoleSignature(node) !== witness.signature) return;
+        var restoredHeading = document.createElement("h1");
+        Array.from(node.attributes).forEach(function(attribute) {
+          restoredHeading.setAttribute(attribute.name, attribute.value);
+        });
+        while (node.firstChild) restoredHeading.appendChild(node.firstChild);
+        node.replaceWith(restoredHeading);
+      });
     }
     nodes.forEach(function(node) { node.removeAttribute(context.attribute); });
     if (inserted) {

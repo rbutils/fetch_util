@@ -62,6 +62,17 @@ RSpec.describe 'Physical sibling section boundaries' do
           unchanged: before === document.body.outerHTML
         };
       };
+      window.physicalHeadingRestoreProbe = function(content) {
+        var source = document.createElement('h1');
+        source.textContent = 'Source heading';
+        var context = {
+          attribute: 'data-private-section',
+          snapshots: ['<section>First</section>', '<section>Last</section>'],
+          headingAttribute: 'data-private-heading',
+          headingSignatures: [{section: 0, signature: readabilityHeadingRoleSignature(source)}]
+        };
+        return restoreReaderPhysicalSections({content: content}, context).content;
+      };
       })(window);
     JAVASCRIPT
   end
@@ -84,6 +95,64 @@ RSpec.describe 'Physical sibling section boundaries' do
           <p>Additional information explains where community records come from.</p></section>
       </main></body></html>
     HTML
+  end
+
+  it 'retains source heading roles and card destinations across physical sections' do
+    sections = (1..4).map do |number|
+      <<~HTML
+        <section><h1>Resource collection #{number}</h1>
+          <p>Explore the materials and descriptions provided in collection #{number}.</p>
+          <div class="cards">
+            <div class="card"><h2><a href="/resource/#{number}">Resource #{number}</a></h2>
+              <p>Detailed information about this public resource.</p></div>
+          </div>
+        </section>
+      HTML
+    end.join
+    html = "<html><head><title>Community resources</title></head><body><main>#{sections}</main></body></html>"
+    with_url_page('https://portal.example.test/', html) do |page|
+      before = page.evaluate('document.body.outerHTML')
+      payload = FetchUtil::Extractor.new(reader_mode: true).extract(page)
+      headings = Nokogiri::HTML5.fragment(payload.fetch('html')).css('h1').map(&:text)
+      (1..4).each do |number|
+        expect(headings).to include("Resource collection #{number}")
+        expect(payload.fetch('html')).to include("Resource collection #{number}", "/resource/#{number}")
+        expect(payload.fetch('markdown')).to include("Resource collection #{number}", "/resource/#{number}")
+      end
+      expect(payload.fetch('html')).not_to include('data-fetchutil-reader-physical-heading')
+      expect(page.evaluate('document.body.outerHTML')).to eq(before)
+    end
+  end
+
+  it 'restores only uniquely witnessed unchanged physical heading roles' do
+    with_page('<html><body><main>Unchanged document</main></body></html>') do |page|
+      page.add_script_tag(content: physical_section_boundary_source)
+      start = '<div><section data-private-section="0">'
+      finish = '</section><section data-private-section="1">Last</section></div>'
+      cases = {
+        '<h2 data-private-heading="0">Source heading</h2>' => 'h1',
+        '<h2 data-private-heading="0">Changed heading</h2>' => 'h2',
+        '<h2 data-private-heading="00">Source heading</h2>' => 'h2',
+        '<h2 data-private-heading="0">Source heading</h2><h2 data-private-heading="0">Source heading</h2>' => 'h2'
+      }
+      cases.each do |heading, expected|
+        output = Nokogiri::HTML5.fragment(page.evaluate('physicalHeadingRestoreProbe(arguments[0])',
+                                                        "#{start}#{heading}#{finish}"))
+        expect(output.at_css('section').element_children.first.name).to eq(expected)
+        expect(output.css('[data-private-heading]')).to be_empty
+      end
+      moved = '<div><section data-private-section="0">First</section>' \
+              '<section data-private-section="1"><h2 data-private-heading="0">Source heading</h2></section></div>'
+      output = Nokogiri::HTML5.fragment(page.evaluate('physicalHeadingRestoreProbe(arguments[0])', moved))
+      expect(output.at_css('h2').text).to eq('Source heading')
+      expect(output.css('[data-private-heading]')).to be_empty
+      malformed = '<div><section data-private-section="1">' \
+                  '<h2 data-private-heading="0">Source heading</h2></section>' \
+                  '<section data-private-section="0">First</section></div>'
+      output = Nokogiri::HTML5.fragment(page.evaluate('physicalHeadingRestoreProbe(arguments[0])', malformed))
+      expect(output.at_css('h2').text).to eq('Source heading')
+      expect(output.css('[data-private-heading]')).to be_empty
+    end
   end
 
   it 'preserves visible sections, image-only sections and authored markers without treating inactive panels as material' do
