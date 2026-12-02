@@ -54,6 +54,19 @@ RSpec.describe 'FetchUtil complete indexed plays' do
     )
   end
 
+  it 'retains authored target-like code beside populated line locators' do
+    text = play_text(2).sub('Spoken line 1.1.1.', '<span id="verse-number">7</span> Spoken line 1.1.1.')
+    text = text.sub('Actor enters and speaks.', "Actor enters and speaks.<p><code>first line\nFETCHUTILNAMEDTARGET0END\nlast line</code></p>")
+    html = play_page(text)
+    with_url_page('https://publication.example.test/play', html) do |page|
+      before = page.evaluate('document.body.outerHTML')
+      payload = FetchUtil::Extractor.new(reader_mode: true).extract(page)
+      expect(payload.fetch('markdown')).to include('FETCHUTILNAMEDTARGET0END', 'Spoken line 1.1.1.')
+      expect(payload.fetch('markdown').scan('FETCHUTILNAMEDTARGET0END').size).to eq(1)
+      expect(page.evaluate('document.body.outerHTML')).to eq(before)
+    end
+  end
+
   it 'retains all indexed dialogue, repetitions, stage directions, references and editorial symbols' do
     html = play_page("#{play_text}<p hidden>Hidden example stays hidden.</p>")
     extract_from_url('https://publication.example.test/play', html) do |payload|

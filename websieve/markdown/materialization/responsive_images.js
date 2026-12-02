@@ -21,7 +21,7 @@
     return prefix + "X".repeat(suffixLength);
   }
 
-  function prepareResponsiveImageMarkdown(root) {
+  function prepareResponsiveImageMarkdown(root, initialPrefix) {
     var images = Array.from(root.querySelectorAll("img[srcset]")).filter(function(image) {
       return !image.closest("pre, code, kbd, samp, template") &&
         !materializedHttpUrl(image.getAttribute("src")) &&
@@ -31,7 +31,7 @@
 
     var attribute = "data-fetchutil-responsive-image-token";
     while ((root.hasAttribute && root.hasAttribute(attribute)) || root.querySelector("[" + attribute + "]")) attribute += "-x";
-    var state = { attribute: attribute, prefix: responsiveImageTokenPrefix(root), images: [] };
+    var state = { attribute: attribute, prefix: initialPrefix || responsiveImageTokenPrefix(root), images: [] };
     images.forEach(function(image) {
       var holder = document.createElement("div");
       holder.appendChild(image.cloneNode(true));

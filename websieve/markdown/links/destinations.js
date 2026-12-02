@@ -53,7 +53,7 @@ function literalMarkdownDestinationNodes(root) {
   });
 }
 
-function prepareLiteralDestinationMarkdown(root, protectedLinks) {
+function prepareLiteralDestinationMarkdown(root, protectedLinks, initialPrefix) {
   var candidates = literalMarkdownDestinationNodes(root).filter(function(node) {
     if (node.closest("table")) return false;
     if (protectedLinks && node.closest("[" + protectedLinks.attribute + "]")) return false;
@@ -63,7 +63,7 @@ function prepareLiteralDestinationMarkdown(root, protectedLinks) {
   if (!candidates.length) return null;
   var attribute = "data-fetchutil-literal-destination";
   while (root.hasAttribute(attribute) || root.querySelector("[" + attribute + "]")) attribute += "-owned";
-  var prefix = "FETCHUTILLITERALDESTINATION";
+  var prefix = initialPrefix || "FETCHUTILLITERALDESTINATION";
   while (root.innerHTML.indexOf(prefix) >= 0) prefix += "OWNED";
   var values = candidates.map(function(node, index) {
     var owner = node;

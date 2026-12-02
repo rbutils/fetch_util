@@ -20,6 +20,7 @@
   function convertMarkdownRoot(root, allowSerializedOwnedPublicPreviews, allowArticleMailto, preserveCleanedRoot, convertRoot, preserveOwnedTableMaterial, populatedTargetCollector) {
     pruneClosedMarkdownDisclosures(root);
     var populatedSpans = populatedTargetCollector ? prepareMarkdownPopulatedSpanTargets(root) : null;
+    var populatedTargetPrefix = populatedTargetCollector ? emptyMarkdownNamedTargetPrefix(root) : null;
     var namedTargets = prepareMarkdownNamedTargets(root);
     var frameReferences = markdownFrameReferences(root);
     materializeMarkdownVideoReferences(root);
@@ -33,6 +34,11 @@
     namedTargets = materializeMarkdownHeadingTargets(root, namedTargets);
     materializeMarkdownFrameReferences(root, frameReferences);
     preserveUnlabeledMarkdownDestinations(root);
+    // Later token namespaces must account for material removed into earlier snapshots.
+    var literalDestinationPrefix = "FETCHUTILLITERALDESTINATION";
+    var namespaceSource = root.outerHTML;
+    while (namespaceSource.indexOf(literalDestinationPrefix) >= 0) literalDestinationPrefix += "OWNED";
+    var responsiveImagePrefix = responsiveImageTokenPrefix(root);
     var blockMaterialTables = prepareBlockMaterialTables(root, allowArticleMailto, preserveOwnedTableMaterial);
     var blockMaterialLinks = prepareBlockMaterialLinks(root, allowArticleMailto);
     normalizeCodeBlocks(root);
@@ -44,11 +50,11 @@
     separateAdjacentInlineLinks(root);
     namedTargets = materializeMarkdownAnchorTargets(root, namedTargets, blockMaterialLinks);
     materializeHttpAttributes(root, false, allowArticleMailto !== false);
-    var literalDestinations = prepareLiteralDestinationMarkdown(root, blockMaterialLinks);
-    var responsiveImages = prepareResponsiveImageMarkdown(root);
+    var literalDestinations = prepareLiteralDestinationMarkdown(root, blockMaterialLinks, literalDestinationPrefix);
+    var responsiveImages = prepareResponsiveImageMarkdown(root, responsiveImagePrefix);
 
     var literalPrograms = prepareLiteralCodePrograms(root);
-    if (populatedSpans) namedTargets = materializeMarkdownPopulatedSpanTargets(root, populatedSpans, namedTargets);
+    if (populatedSpans) namedTargets = materializeMarkdownPopulatedSpanTargets(root, populatedSpans, namedTargets, populatedTargetPrefix);
 
     var service = new TurndownService({
       headingStyle: "atx",

@@ -195,13 +195,13 @@
     });
   }
 
-  function materializeMarkdownPopulatedSpanTargets(root, records, prepared) {
+  function materializeMarkdownPopulatedSpanTargets(root, records, prepared, initialPrefix) {
     var safety = new WeakMap();
     var candidates = Array.from(root.querySelectorAll("span[id]")).filter(function(span) {
       return records.get(span) === span.getAttribute("id") && markdownPopulatedSpanEligible(span, root, safety);
     });
     if (!candidates.length) return prepared;
-    if (!prepared) prepared = { prefix: emptyMarkdownNamedTargetPrefix(root), targets: [] };
+    if (!prepared) prepared = { prefix: initialPrefix || emptyMarkdownNamedTargetPrefix(root), targets: [] };
     var attribute = "data-fetch-util-named-span";
     while (root.hasAttribute(attribute) || root.querySelector("[" + attribute + "]")) attribute += "-owned";
     prepared.spanAttribute = attribute;
