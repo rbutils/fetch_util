@@ -279,6 +279,10 @@
     if (fallback && fallback.matches && fallback.matches("tr")) return fallback;
     var pairedMedia = genericListPairedMediaCard(link);
     if (pairedMedia) return pairedMedia;
+    var headingImageCard = genericListHeadingImageCard(link);
+    if (headingImageCard) return headingImageCard;
+    var collectionHeading = genericListHeadingBeforeImageCards(link, fallback);
+    if (collectionHeading) return collectionHeading;
     if (!genericListActionAnchor(link) &&
         (genericListDirectAnchorCard(link, fallback) || genericListMixedAnchorCollection(link))) return link;
     var figure = link && link.closest && link.closest("figure");

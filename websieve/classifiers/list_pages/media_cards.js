@@ -47,6 +47,73 @@
     return null;
   }
 
+  function genericListHeadingImageCard(link) {
+    if (!link || !link.matches("a[href]") || listCardNodeHidden(link)) return null;
+    var heading = link.closest("h1, h2, h3, h4");
+    var url = materializedHttpUrl(link.getAttribute("href"));
+    if (!heading || !url || heading.querySelectorAll("a[href]").length !== 1) return null;
+    var parent = heading.parentElement;
+    while (parent && !parent.matches("main, body, html, article, li, tr, nav, header, footer, aside")) {
+      if (listCardNodeHidden(parent) || listChromeNode(parent)) return null;
+      var headings = Array.from(parent.querySelectorAll("h1, h2, h3, h4, h5, h6")).filter(function(node) {
+        return !listCardNodeHidden(node) && normalizeText(node.textContent);
+      });
+      if (headings.length !== 1 || headings[0] !== heading) return null;
+      var images = Array.from(parent.querySelectorAll("a[href]")).filter(function(anchor) {
+        return anchor !== link && materializedHttpUrl(anchor.getAttribute("href")) === url &&
+          anchor.querySelector("img[src]");
+      });
+      if (images.length === 1 && !heading.contains(images[0])) {
+        var outer = parent.parentElement;
+        while (outer && !outer.matches("main, body, html, nav, header, footer, aside")) {
+          if (outer.matches(genericListCardSelector(false))) {
+            var outerHeadings = Array.from(outer.querySelectorAll("h1, h2, h3, h4, h5, h6")).filter(function(node) {
+              return !listCardNodeHidden(node) && normalizeText(node.textContent);
+            });
+            if (outerHeadings.length === 1 && outerHeadings[0] === heading) return outer;
+            break;
+          }
+          if (outer.matches("article, li, tr")) break;
+          if (outer.matches("section") &&
+              (outer.firstElementChild !== parent || !parent.nextElementSibling)) break;
+          var hasPeer = outer.parentElement && Array.from(outer.parentElement.children).some(function(sibling) {
+            if (sibling === outer || listCardNodeHidden(sibling)) return false;
+            return Array.from(sibling.querySelectorAll("h1 a[href], h2 a[href], h3 a[href], h4 a[href]")).some(function(title) {
+              var peerUrl = materializedHttpUrl(title.getAttribute("href"));
+              return peerUrl && Array.from(sibling.querySelectorAll("a[href]")).some(function(anchor) {
+                return anchor !== title && anchor.querySelector("img[src]") &&
+                  materializedHttpUrl(anchor.getAttribute("href")) === peerUrl;
+              });
+            });
+          });
+          if (hasPeer && outer.querySelectorAll("h1, h2, h3, h4, h5, h6").length === 1) return outer;
+          outer = outer.parentElement;
+        }
+        return parent;
+      }
+      parent = parent.parentElement;
+    }
+    return null;
+  }
+
+  function genericListHeadingBeforeImageCards(link, fallback) {
+    var heading = link && link.closest && link.closest("h1, h2, h3, h4");
+    if (!heading || !fallback || !fallback.contains(heading) ||
+        heading.closest("article, li, tr, nav, header, footer, aside")) return null;
+    var records = [];
+    var links = fallback.querySelectorAll("h1 a[href], h2 a[href], h3 a[href], h4 a[href]");
+    for (var index = 0; index < links.length; index += 1) {
+      var other = links[index];
+      if (other === link || !(heading.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+      var owner = genericListHeadingImageCard(other);
+      if (!owner || !fallback.contains(owner) || owner.contains(heading)) continue;
+      if (records.some(function(record) { return record.contains(owner) || owner.contains(record); })) continue;
+      records.push(owner);
+      if (records.length === 2) return heading;
+    }
+    return null;
+  }
+
   function genericListImageTitleCard(link) {
     if (!link || !link.matches || !link.matches("a[href]") || listCardNodeHidden(link) ||
         link.closest("nav, header, footer, aside, menu, form, [role='navigation'], [role='menu'], [role='menubar'], [role='toolbar']")) return null;
