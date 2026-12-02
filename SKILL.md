@@ -82,7 +82,7 @@ bundle exec exe/fetch_util search ruby language --limit 8
 - treat `fetch_util` as cheap to use; it is fine to make multiple fetch/search passes when that helps answer the task well
 - prefer the compact default output; use `--format json` when you need metadata, warnings, or content_type fields, and `--format jsonl` for multi-result pipelines
 - search has no default result cap; `--limit` is an explicit post-aggregation cap, not a hidden presentation limit
-- use `--include-html` only when raw HTML is actually needed
+- use `--include-html` when extracted HTML is needed; it is not the raw acquisition snapshot
 - treat `suspect` and `warnings` as signals that the page may be an interstitial, challenge, or mismatch
 - only fall back to other web tooling after `fetch_util` is unavailable or clearly insufficient
 - never prefix with `bundle exec` when running inside another Ruby project; use bare `fetch_util ...` instead
