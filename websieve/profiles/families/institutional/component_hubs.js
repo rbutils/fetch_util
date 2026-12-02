@@ -154,7 +154,12 @@
       title: options.title,
       strip: function(clone) {
         normalizeComponentHubCards(clone, options);
-        removeAll(clone, COMMON_INSTITUTIONAL_CHROME_SELECTOR + ", [class*='breadcrumb' i], [class*='social' i], [class*='share' i], [class*='embed' i], [class*='newsletter' i], form");
+        removeAll(clone, COMMON_INSTITUTIONAL_CHROME_SELECTOR + ", [class*='breadcrumb' i], [class*='social' i], [class*='share' i], [class*='newsletter' i], form");
+        clone.querySelectorAll("[class*='embed' i]").forEach(function(node) {
+          var embedClasses = Array.prototype.filter.call(node.classList, function(name) { return /embed/i.test(name); });
+          var displayCollection = node.classList.contains("view") && node.querySelector(".views-row");
+          if (!displayCollection || embedClasses.some(function(name) { return !/^view-display-id-embed(?:[_-]|$)/i.test(name); })) node.remove();
+        });
         if (options.strip) options.strip(clone);
       }
     });
@@ -198,10 +203,7 @@
         cardSelector: "[class*='grid__item' i] > .card, [class*='grid__item' i] > [class~='card']",
         headingSelector: "h2, h3, h4, [class*='card__title' i]",
         detailSelector: "[class*='summary' i], p",
-        requireDetail: true,
-        strip: function(clone) {
-          clone.querySelectorAll("[class*='embed' i]").forEach(function(el) { el.remove(); });
-        }
+        requireDetail: true
       },
       {
         rootSelector: "main .page-document, main [class*='content-area' i], main",

@@ -533,6 +533,8 @@ RSpec.describe 'FetchUtil extractor integration' do
               </div>
               <div class="page__section"><div class="standard-container">
                 <h2 class="text--remove-margin">Browse our research</h2>
+                <div class="view view-display-id-embed_1"><div class="views-row"><a href="/en/exhibitions">Research exhibition collection</a></div></div>
+                <div class="view view-display-id-embed_2 embed-widget"><div class="views-row">Copy this widget code</div></div>
                 <div class="grid grid--3 card--with-subsections">
                   <div class="grid__item"><div class="card"><a href="/en/research/natural-environment"><div class="card__content card__content--reduced"><h3 class="card__title">Natural environments</h3><p class="card__summary">Our research helps maintain environments and ensure natural resources are used sustainably.</p></div></a><div class="card__content"><h4>Subcategories</h4><ul><li><a href="/en/research/natural-environment/atmosphere">Atmosphere</a></li><li><a href="/en/research/natural-environment/water">Water</a></li></ul></div></div></div>
                   <div class="grid__item"><div class="card"><a href="/en/research/technology-space"><div class="card__content card__content--reduced"><h3 class="card__title">Technology and space</h3><p class="card__summary">Satellites, sensors and telescopes help secure Australia's digital future.</p></div></a><div class="card__content"><h4>Subcategories</h4><ul><li><a href="/en/research/technology-space/ai">Artificial Intelligence</a></li><li><a href="/en/research/technology-space/energy">Energy</a></li></ul></div></div></div>
@@ -549,8 +551,9 @@ RSpec.describe 'FetchUtil extractor integration' do
     extract_from_url("https://www.csiro.au/en/research", html) do |payload|
       expect_payload(payload, content_type: "article",
                               includes: ["# Research", "Australia's national science agency", "Medical research", "Browse our research",
-                                         "Natural environments", "Technology and space", "Production that is innovative", "Vaccines and drugs"],
-                              excludes: ["Copy embed code"], warnings_exclude: ["multi_topic_page"])
+                                         "Natural environments", "Technology and space", "Production that is innovative", "Vaccines and drugs",
+                                         "Research exhibition collection"],
+                              excludes: ["Copy embed code", "Copy this widget code"], warnings_exclude: ["multi_topic_page"])
     end
   end
 

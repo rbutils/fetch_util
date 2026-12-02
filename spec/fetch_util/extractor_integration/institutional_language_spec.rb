@@ -48,6 +48,39 @@ RSpec.describe 'Institutional language markup ownership' do
     end
   end
 
+  it 'preserves source-owned Drupal display records without retaining embedded widgets' do
+    records = 5.times.map do |index|
+      <<~HTML
+        <div class="views-row"><article><h3><a href="/exhibitions/#{index}">Exhibition #{index}</a></h3>
+        <p>Dates for exhibition #{index}, with the independently published visitor information.</p></article></div>
+      HTML
+    end.join
+    collection = <<~HTML
+      <section><h2>Exhibitions</h2><div class="views-element-container">
+      <div class="view view-display-id-embed_1"><div class="view-content">#{records}</div></div></div></section>
+      <div class="view-display-id-embed_2 video-embed"><p>Unrelated embedded widget material</p></div>
+      <div class="external-embed"><p>Other embedded widget material</p></div>
+      <div class="view-display-id-embed_3"><p>Unowned embedded material</p></div>
+      <div class="view view-display-id-embed_4 video-embed"><div class="views-row">
+      <p>Embedded widget with display records</p></div></div>
+    HTML
+    html = language_page.sub('</div></article>', "#{collection}</div></article>")
+    with_url_page('https://culture.example.test/guide', html) do |page|
+      before = page.evaluate('document.body.innerHTML')
+      payload = extract_payload(page)
+      document = Nokogiri::HTML5.fragment(payload.fetch('html'))
+      expect(document.css('a[href*="/exhibitions/"]').map(&:text)).to eq(5.times.map { |index| "Exhibition #{index}" })
+      5.times do |index|
+        expect(payload.fetch('markdown')).to include("Exhibition #{index}", "Dates for exhibition #{index}")
+      end
+      expect(document.text).not_to include('Unrelated embedded widget material', 'Other embedded widget material',
+                                           'Unowned embedded material', 'Embedded widget with display records')
+      expect(payload.fetch('markdown')).not_to include('Unrelated embedded widget material', 'Other embedded widget material',
+                                                       'Unowned embedded material', 'Embedded widget with display records')
+      expect(page.evaluate('document.body.innerHTML')).to eq(before)
+    end
+  end
+
   it 'retains complete linked-card headings, destinations and prose in lists' do
     cards = 6.times.map do |index|
       <<~HTML
