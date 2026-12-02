@@ -3,11 +3,13 @@
     var fencedBlocks = [];
     var protectedMarkdown = "";
     var position = 0;
+    var prefix = "@@FETCH_UTIL_FENCE_";
+    while (input.indexOf(prefix) !== -1) prefix = "@" + prefix;
     while (position < input.length) {
       var fence = markdownFencedCodeAt(input, position) || markdownIndentedFenceAt(input, position) ||
         markdownLiteralPreAt(input, position);
       if (fence && fence.end > position) {
-        protectedMarkdown += "@@FETCH_UTIL_FENCE_" + fencedBlocks.length + "@@";
+        protectedMarkdown += prefix + fencedBlocks.length + "@@";
         fencedBlocks.push(input.slice(position, fence.end));
         position = fence.end;
       } else {
@@ -18,7 +20,7 @@
       }
     }
 
-    return { markdown: protectedMarkdown, blocks: fencedBlocks };
+    return { markdown: protectedMarkdown, blocks: fencedBlocks, prefix: prefix };
   }
 
   function markdownIndentedFenceAt(value, position) {
@@ -40,14 +42,15 @@
     return { end: value.length };
   }
 
-  function restoreMarkdownFences(markdown, fencedBlocks) {
-    return markdown.replace(/@@FETCH_UTIL_FENCE_(\d+)@@/g, function(match, index) {
-      return fencedBlocks[Number(index)] || "";
+  function restoreMarkdownFences(markdown, protectedMarkdown) {
+    var marker = new RegExp(protectedMarkdown.prefix + "(\\d+)@@", "g");
+    return markdown.replace(marker, function(match, index) {
+      return protectedMarkdown.blocks[Number(index)] || match;
     });
   }
 
   function compactMarkdownSpacing(markdown) {
     var protectedMarkdown = protectMarkdownFences(markdown);
     var compacted = protectedMarkdown.markdown.replace(/\n{3,}/g, "\n\n").trim();
-    return restoreMarkdownFences(compacted, protectedMarkdown.blocks);
+    return restoreMarkdownFences(compacted, protectedMarkdown);
   }

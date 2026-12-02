@@ -60,7 +60,7 @@
       var unindented = line.replace(/^[ \t]+/, "");
       return standaloneImages.has(unindented) ? unindented : line;
     }).join("\n");
-    return restoreMarkdownFences(markdown, protectedMarkdown.blocks);
+    return restoreMarkdownFences(markdown, protectedMarkdown);
   }
 
   function drupalInstitutionalContent(metadata) {

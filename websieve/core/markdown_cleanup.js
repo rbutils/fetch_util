@@ -138,7 +138,7 @@
     result = stripTrailingArticlePromoTail(result);
     result = repairDroppedLeadingTitleInitial(result);
 
-    return restoreMarkdownFences(result.replace(/\n{3,}/g, "\n\n").trim(), protectedMarkdown.blocks);
+    return restoreMarkdownFences(result.replace(/\n{3,}/g, "\n\n").trim(), protectedMarkdown);
   }
 
   function stripTrailingArticlePromoTail(markdown) {

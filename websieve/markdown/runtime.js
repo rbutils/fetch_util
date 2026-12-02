@@ -213,7 +213,7 @@
     md = md.replace(/(```[\s\S]*?```|`[^`\n]+`)|<\/?[a-z][^>]*>/gi, function(match, codeBlock, offset, text) {
       return codeBlock || markdownEscapedAt(text, offset) ? match : "";
     });
-    var restored = restoreMarkdownFences(md.replace(/\n{3,}/g, "\n\n").trim(), protectedMarkdown.blocks);
+    var restored = restoreMarkdownFences(md.replace(/\n{3,}/g, "\n\n").trim(), protectedMarkdown);
     var material = restoreBlockMaterialTables(restoreBlockMaterialLinks(restored, blockMaterialLinks), blockMaterialTables);
     var destinations = restoreLiteralDestinationMarkdown(restoreResponsiveImageMarkdown(material, responsiveImages), literalDestinations);
     return restoreEmptyMarkdownNamedTargets(destinations, namedTargets, populatedTargetCollector);
