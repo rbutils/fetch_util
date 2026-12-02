@@ -4,6 +4,7 @@ require 'spec_helper'
 
 RSpec.describe 'Source-owned article action chrome' do
   include_context 'extractor integration helpers'
+  include_context 'isolated extractor browser'
 
   def article_with_actions(actions)
     <<~HTML
