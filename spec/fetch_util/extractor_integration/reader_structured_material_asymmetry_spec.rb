@@ -73,6 +73,12 @@ RSpec.describe "Reader structured material under prose-score asymmetry" do
     end
   end
 
+  before do
+    # Release the suite's accumulated Ruby heap before this large browser fixture.
+    GC.start(full_mark: true, immediate_sweep: true)
+    GC.compact if GC.respond_to?(:compact)
+  end
+
   it "recovers sibling code, table, and links after prose wins Reader scoring" do
     source = asymmetric_source
     page_url = "https://asymmetric.test/reviews/field-study"
