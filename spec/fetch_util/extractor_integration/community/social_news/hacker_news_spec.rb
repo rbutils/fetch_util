@@ -107,6 +107,104 @@ RSpec.describe 'FetchUtil extractor integration - Hacker News' do
     end
   end
 
+  it 'retains visible extra cells on directly dated feed rows without exposing hidden content' do
+    rows = (1..3).map do |number|
+      "<tr><td>Prefix #{number}</td><td>Before <a href='/item/#{number}'>Item #{number}</a> after</td>" \
+        "<td>Published <time datetime='2026-10-08'>Today</time> updated</td>" \
+        "<td>Summary #{number} <span hidden>Private #{number}</span></td></tr>"
+    end.join
+    html = "<html><head><title>Recent items</title></head><body><table>#{rows}</table></body></html>"
+    with_url_page('https://forum.example.test/front', html) do |page|
+      source = page.evaluate('document.body.outerHTML')
+      payload = FetchUtil::Extractor.new(reader_mode: true).extract(page)
+      expect(payload).to include('contentType' => 'social', 'socialKind' => 'feed')
+      (1..3).each do |number|
+        values = ["Prefix #{number}", 'Before', "Item #{number}", 'after', 'Published', 'Today', 'updated',
+                  "Summary #{number}"]
+        row = payload['markdown'].lines.find { |line| line.include?("Item #{number}") }
+        expect(row).not_to be_nil
+        positions = values.map { |value| row.index(value) }
+        expect(positions).to all(be_a(Integer))
+        expect(positions).to eq(positions.sort)
+        expect(row).to include("[Item #{number}](https://forum.example.test/item/#{number})")
+        expect(payload['markdown']).not_to include("Private #{number}")
+      end
+      expect(page.evaluate('document.body.outerHTML')).to eq(source)
+    end
+  end
+
+  it 'retains accessible titles and machine-readable dates on directly dated feed rows' do
+    rows = (1..3).map do |number|
+      "<tr><td><a href='/item/#{number}' aria-label='Item #{number}'></a></td>" \
+        "<td><time datetime='2026-10-0#{number}'></time></td><td>Summary #{number}</td></tr>"
+    end.join
+    html = "<html><head><title>Recent items</title></head><body><table>#{rows}</table></body></html>"
+    extract_from_url('https://forum.example.test/front', html) do |payload|
+      expect(payload).to include('contentType' => 'social', 'socialKind' => 'feed')
+      (1..3).each do |number|
+        expect(payload['markdown']).to include("[Item #{number}](https://forum.example.test/item/#{number})",
+                                               "2026-10-0#{number}", "Summary #{number}")
+      end
+    end
+  end
+
+  it 'recognizes accessible titles when their anchors contain only whitespace' do
+    rows = (1..3).map do |number|
+      "<tr><td><a href='/item/#{number}' aria-label='Item #{number}'>  </a></td>" \
+        "<td><time datetime='2026-10-0#{number}'></time></td><td>Summary #{number}</td></tr>"
+    end.join
+    html = "<html><head><title>Recent items</title></head><body><table>#{rows}</table></body></html>"
+    with_url_page('https://forum.example.test/front', html) do |page|
+      before = page.evaluate('document.body.outerHTML')
+      payload = FetchUtil::Extractor.new(reader_mode: true).extract(page)
+      expect(payload).to include('contentType' => 'social', 'socialKind' => 'feed')
+      (1..3).each do |number|
+        expect(payload['markdown']).to include("[Item #{number}](https://forum.example.test/item/#{number})",
+                                               "2026-10-0#{number}", "Summary #{number}")
+      end
+      expect(page.evaluate('document.body.outerHTML')).to eq(before)
+    end
+  end
+
+  it 'recognizes machine-readable dates when their time elements contain only whitespace' do
+    rows = (1..3).map do |number|
+      "<tr><td><a href='/item/#{number}'>Item #{number}</a></td>" \
+        "<td><time datetime='2026-10-0#{number}'>  </time></td><td>Summary #{number}</td></tr>"
+    end.join
+    html = "<html><head><title>Recent items</title></head><body><table>#{rows}</table></body></html>"
+    with_url_page('https://forum.example.test/front', html) do |page|
+      before = page.evaluate('document.body.outerHTML')
+      payload = FetchUtil::Extractor.new(reader_mode: true).extract(page)
+      expect(payload).to include('contentType' => 'social', 'socialKind' => 'feed')
+      (1..3).each do |number|
+        expect(payload['markdown']).to include("[Item #{number}](https://forum.example.test/item/#{number})",
+                                               "2026-10-0#{number}", "Summary #{number}")
+      end
+      expect(page.evaluate('document.body.outerHTML')).to eq(before)
+    end
+  end
+
+  it 'keeps multiline dated row content within its feed item' do
+    rows = (1..3).map do |number|
+      "<tr><td><a href='/item/#{number}'>Item #{number}</a></td>" \
+        "<td><time datetime='2026-10-0#{number}'></time></td>" \
+        "<td><p>First paragraph #{number}</p><p>Second paragraph #{number}</p>" \
+        "<pre><code>sample_#{number}()\n  nested_#{number}()\n[literal](javascript:example)</code></pre></td></tr>"
+    end.join
+    html = "<html><head><title>Recent items</title></head><body><table>#{rows}</table></body></html>"
+    extract_from_url('https://forum.example.test/front', html) do |payload|
+      expect(payload).to include('contentType' => 'social', 'socialKind' => 'feed')
+      (1..3).each do |number|
+        expect(payload['markdown']).to match(
+          /- \[Item #{number}\].*?First paragraph #{number}\n(?:[ \t]*\n)? {4,}Second paragraph #{number}/m
+        )
+        expect(payload['markdown']).to match(
+          / {4,}```\n {4,}sample_#{number}\(\)\n {6,}nested_#{number}\(\)\n {4,}\[literal\]\(javascript:example\)\n {4,}```/
+        )
+      end
+    end
+  end
+
   it 'keeps scoreless job rows and zero-score dead records on an unrelated host' do
     extract_from_url('https://commons.example.test/jobs', hacker_news_fixture('table_social_jobs_and_dead.html')) do |payload|
       expect(payload).to include('contentType' => 'social', 'socialKind' => 'feed', 'platform' => 'Example Commons',

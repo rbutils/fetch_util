@@ -18,7 +18,8 @@
     });
     var plainHeader = timeNode ? null : tableSocialPlainCommentHeader(row);
     var relative = text.match(/\b\d+\s+(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?)\s+ago\b|\b(?:yesterday|today)\b/i);
-    var time = normalizeText(timeNode ? timeNode.textContent || timeNode.getAttribute("datetime") : relative && relative[0]);
+    var time = timeNode ? normalizeText(timeNode.textContent) || normalizeText(timeNode.getAttribute("datetime")) :
+      normalizeText(relative && relative[0]);
     if (plainHeader) {
       timeNode = plainHeader.node;
       time = plainHeader.time;
@@ -76,7 +77,7 @@
 
   function tableSocialTitleLink(row) {
     var links = Array.from(row.querySelectorAll("a[href]")).filter(function(link) {
-      var text = normalizeText(link.textContent || link.getAttribute("aria-label"));
+      var text = normalizeText(link.textContent) || normalizeText(link.getAttribute("aria-label"));
       return text && materializedHttpUrl(link.getAttribute("href")) && !elementSubtreeHidden(link) &&
         !/^(?:[▲▼↑↓]|upvote|downvote|vote)$/i.test(text);
     });
@@ -95,7 +96,7 @@
     if (!link) return null;
     var ownedTime = Array.from(row.querySelectorAll("time[datetime], [itemprop='datePublished']")).find(function(node) {
       return node.closest("tr") === row && !link.contains(node) && !elementSubtreeHidden(node) &&
-        normalizeText(node.textContent || node.getAttribute("datetime"));
+        (normalizeText(node.textContent) || normalizeText(node.getAttribute("datetime")));
     });
     var datedCell = Array.from(row.cells).find(function(cell) {
       return !cell.contains(link) && !elementSubtreeHidden(cell) &&
@@ -103,17 +104,18 @@
     });
     if (ownedTime || datedCell) {
       var dateField = ownedTime || datedCell;
-      return { title: normalizeText(link.textContent || link.getAttribute("aria-label")),
+      return { title: normalizeText(link.textContent) || normalizeText(link.getAttribute("aria-label")),
         url: materializedHttpUrl(link.getAttribute("href")), author: null,
-        time: normalizeText(dateField.textContent || dateField.getAttribute("datetime")),
+        time: normalizeText(dateField.textContent) || normalizeText(dateField.getAttribute("datetime")),
         score: null, replyCount: null, row: row, detail: row,
+        directDated: true,
         html: visibilityPrunedClone(row, document).outerHTML };
     }
     var detail = row.nextElementSibling;
     if (!detail || detail.tagName !== "TR" || detail.closest("table") !== row.closest("table") || elementSubtreeHidden(detail)) return null;
     var metadata = tableSocialMetadata(detail);
     if (!metadata.time || (!metadata.author && metadata.score === null && metadata.replies === null && !metadata.action)) return null;
-    var title = normalizeText(link.textContent || link.getAttribute("aria-label"));
+    var title = normalizeText(link.textContent) || normalizeText(link.getAttribute("aria-label"));
     var dead = /\[(?:dead|deleted)\]/i.test(normalizeText(row.textContent + " " + detail.textContent));
     return { title: dead ? "[dead] " + title : title, url: materializedHttpUrl(link.getAttribute("href")),
       author: metadata.author, time: metadata.time, score: metadata.score, replyCount: metadata.replies,

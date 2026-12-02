@@ -50,6 +50,17 @@
     var sections = ["# " + title];
     if (feed) {
       sections.push(records.map(function(record) {
+        if (record.directDated) {
+          var cells = Array.from(record.row.cells).filter(function(cell) { return !elementSubtreeHidden(cell); });
+          var parts = cells.map(function(cell) {
+            var clone = visibilityPrunedClone(cell, document);
+            clone.querySelectorAll("time[datetime]").forEach(function(time) {
+              if (!normalizeText(time.textContent)) time.textContent = time.getAttribute("datetime");
+            });
+            return markdownFor(clone.outerHTML).trim();
+          }).filter(Boolean);
+          return "- " + parts.join(" - ").replace(/\n(?!$)/g, "\n    ");
+        }
         var details = [];
         if (record.score !== null) details.push(record.score + " points");
         if (record.author) details.push("by " + record.author);
