@@ -72,6 +72,7 @@
       if (!article || !article.content) return null;
       article.content = stripReadabilityNestedHeadingMetadataMarkers(article.content, nestedHeadingMetadata);
       article.content = restoreReadabilityIndicatorTables(article.content, tableContext.indicatorSnapshots);
+      article.content = restoreReadabilityTableLeadHeadings(article.content, tableContext.leadSnapshots);
       article.content = restoreReadabilityLinkedHeadingCards(article.content, headingCards);
       if (normalizeText(article.textContent || "").length < 40) return null;
       article.content = stripReadabilityDefinitionClass(article.content, definitionClass);

@@ -1,3 +1,61 @@
+  function readabilityTableLeadSnapshots(root, selected, sourceClones) {
+    var attribute = "data-fetchutil-reader-table-lead";
+    while (root.querySelector("[" + attribute + "]")) attribute += "-owned";
+    var snapshots = [];
+    selected.forEach(function(entry) {
+      var lead = entry.source.previousElementSibling;
+      var heading = lead && lead.previousElementSibling;
+      var owner = entry.source.parentElement;
+      var mappedLead = lead && sourceClones.get(lead);
+      var mappedHeading = heading && sourceClones.get(heading);
+      if (!owner || !/^(div|section|article|main)$/.test(owner.localName) ||
+          owner.closest(readabilityDataTableInterfaces() + ", [inert], details:not([open])") ||
+          elementSubtreeHidden(owner) || !lead || !/^(span|p)$/.test(lead.localName) ||
+          !heading || !/^h[2-6]$/.test(heading.localName) ||
+          elementSubtreeHidden(lead) || elementSubtreeHidden(heading) ||
+          !mappedLead || !mappedHeading || mappedLead.parentElement !== entry.clone.parentElement ||
+          mappedHeading.parentElement !== entry.clone.parentElement ||
+          mappedHeading.nextElementSibling !== mappedLead || mappedLead.nextElementSibling !== entry.clone ||
+          !readabilityMappedPublicationHeaderText(lead, mappedLead, sourceClones) ||
+          !readabilityMappedPublicationHeaderText(heading, mappedHeading, sourceClones) ||
+          !readerSectionParagraphNarrative(mappedLead)) return;
+      var headingText = normalizeText(mappedHeading.textContent);
+      var leadText = normalizeText(mappedLead.textContent);
+      if (!headingText || readerPhysicalSectionChrome(owner)) return;
+      var key = String(snapshots.length);
+      mappedLead.setAttribute(attribute, "lead-" + key);
+      entry.clone.setAttribute(attribute, "table-" + key);
+      snapshots.push({ heading: mappedHeading.outerHTML, headingText: headingText, leadText: leadText });
+    });
+    return { attribute: attribute, entries: snapshots };
+  }
+
+  function restoreReadabilityTableLeadHeadings(html, snapshots) {
+    if (!snapshots.entries.length) return html;
+    var template = document.createElement("template");
+    template.innerHTML = html;
+    var root = template.content;
+    snapshots.entries.forEach(function(snapshot, index) {
+      var leads = root.querySelectorAll("[" + snapshots.attribute + "='lead-" + index + "']");
+      var tables = root.querySelectorAll("table[" + snapshots.attribute + "='table-" + index + "']");
+      if (leads.length !== 1 || tables.length !== 1) return;
+      var paragraph = leads[0].localName === "p" ? leads[0] : leads[0].parentElement;
+      if (!paragraph || paragraph.localName !== "p" || paragraph.nextElementSibling !== tables[0] ||
+          normalizeText(leads[0].textContent) !== snapshot.leadText ||
+          normalizeText(paragraph.textContent) !== snapshot.leadText ||
+          Array.from(root.querySelectorAll("h1, h2, h3, h4, h5, h6")).some(function(heading) {
+            return normalizeText(heading.textContent) === snapshot.headingText;
+          })) return;
+      var heading = document.createElement("template");
+      heading.innerHTML = snapshot.heading;
+      paragraph.before(heading.content);
+    });
+    root.querySelectorAll("[" + snapshots.attribute + "]").forEach(function(node) {
+      node.removeAttribute(snapshots.attribute);
+    });
+    return template.innerHTML;
+  }
+
   function readabilityMappedPublicationHeaderText(source, clone, sourceClones) {
     var excluded = readabilityDataTableInterfaces() + ", input, select, textarea, details, " +
       "h1, h2, h3, h4, h5, h6, table, pre, a, img, picture, svg, video, audio, canvas, " +

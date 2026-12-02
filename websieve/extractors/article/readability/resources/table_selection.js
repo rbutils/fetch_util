@@ -265,5 +265,6 @@
       return headings.has(node) ? false : duplicateTitle.apply(this, arguments);
     };
     return { blocks: blocks, publications: publications,
+      leadSnapshots: readabilityTableLeadSnapshots(root, selected, sourceClones),
       indicatorSnapshots: readabilityIndicatorTableSnapshots(root, selected, sourceClones) };
   }
