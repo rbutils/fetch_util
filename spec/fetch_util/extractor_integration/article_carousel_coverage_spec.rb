@@ -42,6 +42,8 @@ RSpec.describe 'FetchUtil extractor article carousel coverage' do
       expect(page.evaluate('document.body.innerHTML')).to eq(before)
       payload
     end
+  ensure
+    FetchUtil::ExtractorIntegrationResources.close(RSpec.configuration)
   end
 
   it 'preserves every structured card after a proved visible prefix without a cap' do
