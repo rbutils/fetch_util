@@ -15,6 +15,94 @@ function referenceIndexCategoryLabel(item) {
   }).map(function(node) { return node.textContent || ""; }).join(""));
 }
 
+function declaredDatasetReferenceList(list) {
+  var forbidden = "nav, header, footer, aside, menu, form, button, [role='navigation'], [role='menu'], [role='toolbar'], [role='button'], [role='menuitem']";
+  function signature(node) {
+    if (!node || !node.matches("ul, ol")) return null;
+    var links = Array.from(node.querySelectorAll("a[href]"));
+    if (!links.length) return null;
+    var result = links.map(function(link) {
+      var url = materializedHttpUrl(link.getAttribute("href"));
+      var label = normalizeText(link.textContent || "");
+      return url && label ? [url, label] : null;
+    });
+    return result.every(Boolean) ? [normalizeText(node.textContent || ""), result] : null;
+  }
+  var candidate = signature(list);
+  if (!candidate || list.closest(forbidden) ||
+      list.querySelector(forbidden + ", input, select, textarea, iframe")) return false;
+  var identity = structuredDataDocumentKey(location.href);
+  var datasets = structuredDataNodes().filter(function(node) {
+    return nodeTypes(node).includes("Dataset") && typeof node.url === "string" &&
+      structuredDataDocumentKey(node.url) === identity;
+  });
+  if (datasets.length !== 1) return false;
+  var declared = asArray(datasets[0].sameAs).map(function(url) {
+    return typeof url === "string" ? materializedHttpUrl(url) : null;
+  });
+  if (!candidate[1].every(function(pair) { return declared.includes(pair[0]); })) return false;
+  var key = JSON.stringify(candidate);
+  var matches = Array.from(document.querySelectorAll("ul, ol")).filter(function(source) {
+    return JSON.stringify(signature(source)) === key;
+  });
+  if (matches.length !== 1) return false;
+  var source = matches[0];
+  if (source.closest(forbidden) || source.querySelector(forbidden + ", input, select, textarea, iframe")) return false;
+  var owner = source.closest("main, article, [role='main']");
+  if (!owner || owner.closest(forbidden) || elementVisuallyHidden(owner) || elementVisuallyHidden(source)) return false;
+  return Array.from(source.querySelectorAll("*")).every(function(child) {
+    return !elementVisuallyHidden(child);
+  }) ? source : null;
+}
+
+function citedReferenceListHasCitation(list, physicalSource) {
+  if (!list || !list.matches("ul, ol") || elementSubtreeHidden(list) ||
+      list.closest("nav, header, footer, aside, menu, form, [role='navigation'], [role='menu'], [role='toolbar']")) return false;
+  var heading = list.previousElementSibling;
+  if (!heading || !heading.matches("h2, h3, h4, h5, h6")) return false;
+  var links = Array.from(list.querySelectorAll("a[href]"));
+  if (!links.length) return false;
+  var doiUrls = links.map(function(link) {
+    if (elementSubtreeHidden(link)) return "";
+    var href = materializedHttpUrl(link.getAttribute("href"));
+    if (!href) return "";
+    var url = new URL(href);
+    return /^(?:dx\.)?doi\.org$/i.test(url.hostname) && /^\/10\.\d{4,9}\/\S+$/i.test(url.pathname) ?
+      url.origin + url.pathname : "";
+  }).filter(Boolean);
+  if (!doiUrls.length) return false;
+  function citesDoi(paragraph) {
+    if (!paragraph.matches(physicalSource ? "p, div" : "p") || elementSubtreeHidden(paragraph) ||
+        (physicalSource && elementVisuallyHidden(paragraph)) ||
+        paragraph.querySelector("nav, header, footer, aside, menu, button, form, input, select, textarea, [role='navigation'], [role='menu'], [role='button']")) return false;
+    var walker = paragraph.ownerDocument.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+    var visibleText = "";
+    for (var node; (node = walker.nextNode());) {
+      if (node.parentElement && !elementSubtreeHidden(node.parentElement) &&
+          (!physicalSource || !elementVisuallyHidden(node.parentElement))) visibleText += node.nodeValue;
+    }
+    var tokens = normalizeText(visibleText).match(/https?:\/\/[^\s<>"']+/gi) || [];
+    return tokens.some(function(token) {
+      return doiUrls.includes(token.replace(/[.,;:!?)\]]+$/, ""));
+    });
+  }
+  for (var sibling = list.nextElementSibling; sibling && !sibling.matches("h1, h2, h3, h4, h5, h6"); sibling = sibling.nextElementSibling) {
+    if (citesDoi(sibling)) return true;
+  }
+  var next = list.nextElementSibling;
+  if (!next || !next.matches("h2, h3, h4, h5, h6")) return false;
+  for (var paragraph = next.nextElementSibling; paragraph && !paragraph.matches("h1, h2, h3, h4, h5, h6"); paragraph = paragraph.nextElementSibling) {
+    if (citesDoi(paragraph)) return true;
+  }
+  return false;
+}
+
+function citedExternalReferenceList(list) {
+  var source = declaredDatasetReferenceList(list);
+  return !!source && citedReferenceListHasCitation(source, true) &&
+    citedReferenceListHasCitation(list, false);
+}
+
 function authoredLocalReferenceIndexReader(root) {
   var targets = null;
   var page = new URL(location.href);
