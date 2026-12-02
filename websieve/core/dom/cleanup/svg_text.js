@@ -113,6 +113,8 @@
         if (href) {
           var link = target.ownerDocument.createElement("a");
           link.setAttribute("href", href);
+          var label = normalizeText(node.getAttribute("aria-label") || "");
+          if (label && !inlineSvgVisibilityHidden(node, node.closest("svg"))) link.setAttribute("aria-label", label);
           appendSvgMarkdownMaterial(node, link, labels);
           var block = target.ownerDocument.createElement("p");
           block.appendChild(link);
