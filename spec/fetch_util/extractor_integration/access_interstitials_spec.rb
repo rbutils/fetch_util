@@ -2,6 +2,7 @@
 
 RSpec.describe 'FetchUtil extractor integration' do
   include_context 'extractor integration helpers'
+  include_context 'isolated extractor browser'
 
   def not_found_context_test_source
     root = File.expand_path('../../..', __dir__)
