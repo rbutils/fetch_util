@@ -130,7 +130,10 @@
       var url = materializedHttpUrl(link.getAttribute("href"));
       var text = normalizeText(link.textContent);
       if (unownedReferences.has(link)) {
-        var label = inlineLinkLabel(link) || normalizeText(link.getAttribute("title")) || url;
+        var svg = link.closest("svg");
+        var label = inlineLinkLabel(link) || (!svg || !inlineSvgVisibilityHidden(link, svg) ?
+          normalizeText(link.getAttribute("aria-label")) : "") ||
+          normalizeText(link.getAttribute("title")) || url;
         return { node: link, markdown: markdownLink(label, url), metadataReference: true };
       }
       if (!url || primaryUrls.has(listCanonicalKey(url)) || genericListControlText(text) || looksLikeFooterLink(text, url)) return null;
