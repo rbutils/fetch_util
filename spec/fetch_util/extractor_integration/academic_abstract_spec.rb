@@ -2,6 +2,7 @@
 
 RSpec.describe 'FetchUtil academic abstract extraction' do
   include_context 'extractor integration helpers'
+  include_context 'isolated extractor browser'
 
   def fetch_result_from_payload(url, payload, final_url: url)
     browser = instance_double(FetchUtil::Browser)
