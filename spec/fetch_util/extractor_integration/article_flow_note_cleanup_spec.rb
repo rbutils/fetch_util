@@ -93,6 +93,8 @@ RSpec.describe 'FetchUtil generic article flow-note cleanup' do
       extract_without_source_mutation("https://reports.example/#{name}", html) do |payload|
         expect(payload.fetch('markdown')).to include(*expected)
       end
+    ensure
+      FetchUtil::ExtractorIntegrationResources.close(RSpec.configuration)
     end
   end
 
