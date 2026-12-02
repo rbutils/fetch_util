@@ -4,6 +4,7 @@ require 'spec_helper'
 
 RSpec.describe 'Adjacent source-owned article headings' do
   include_context 'extractor integration helpers'
+  include_context 'isolated extractor browser'
 
   let(:short_title) { 'Funding changes for the regional transport network' }
   let(:full_title) { 'Funding changes for the regional transport network: “The next phase will reach every district in 2027”' }
