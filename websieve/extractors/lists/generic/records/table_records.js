@@ -62,13 +62,47 @@
     }).filter(Boolean).join(" | ");
   }
 
+  function headerlessDescriptiveRecordTable(table) {
+    if (tableIndexHeaders(table).length || table.closest("nav, aside, header, footer, [role='navigation']")) return false;
+    var rows = tableIndexDataRows(table).filter(function(dataRow) {
+      return !elementVisuallyHidden(dataRow.row);
+    });
+    var records = rows.filter(function(dataRow) {
+      var cells = tableIndexCells(dataRow.row);
+      if (cells.length === 1 && cells[0].querySelector("h1, h2, h3, h4") &&
+          !cells[0].querySelector("a[href]")) return false;
+      return true;
+    });
+    if (records.length < 2) return false;
+    var destinations = new Set();
+    var valid = records.every(function(dataRow) {
+      var cells = tableIndexCells(dataRow.row);
+      if (cells.length !== 2 || cells.some(function(cell) {
+        return tableIndexSpan(cell, "colSpan", "colspan") !== 1 ||
+          tableIndexSpan(cell, "rowSpan", "rowspan") !== 1 || elementVisuallyHidden(cell);
+      })) return false;
+      var links = dataRow.row.querySelectorAll("a[href]");
+      if (links.length !== 1 || !cells[0].contains(links[0]) || elementVisuallyHidden(links[0])) return false;
+      var title = normalizeText(links[0].textContent || links[0].getAttribute("aria-label") || "");
+      var description = normalizeText(cells[1].textContent || "");
+      var url = materializedHttpUrl(links[0].getAttribute("href") || "");
+      if (url) destinations.add(listCanonicalKey(url));
+      return title.length >= 2 && title.length <= 220 && description.length >= 8 &&
+        !!url && listCanonicalKey(url) !== currentListPageUrl() &&
+        !genericListControlText(title) && !genericListControlMetadataText(description) &&
+        !looksLikeFooterLink(title, url);
+    });
+    return valid && destinations.size === records.length;
+  }
+
   function structuredListTables(root) {
     var tables = Array.from(root.querySelectorAll("table"));
     if (root.matches && root.matches("table")) tables.unshift(root);
     return tables.filter(function(table) {
       if (table.querySelector("table") || elementVisuallyHidden(table) || table.closest("nav, aside, [role='navigation']")) return false;
       var headers = tableIndexHeaders(table);
-      return headers.length >= 3 && !!tableIndexEvidence(table, headers);
+      return (headers.length >= 3 && !!tableIndexEvidence(table, headers)) ||
+        headerlessDescriptiveRecordTable(table);
     });
   }
 
