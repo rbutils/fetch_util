@@ -2,6 +2,7 @@
 
 RSpec.describe "generic article intro recovery" do
   include_context "extractor integration helpers"
+  include_context "isolated extractor browser"
 
   def selected_article_body
     Array.new(4) do |index|
