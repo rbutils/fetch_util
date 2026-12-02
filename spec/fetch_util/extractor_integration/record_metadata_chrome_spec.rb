@@ -5,6 +5,7 @@ require "support/extractor_integration_helpers"
 
 RSpec.describe "Record metadata and page chrome" do
   include_context "extractor integration helpers"
+  include_context "isolated extractor browser"
 
   def metadata_card_records(count: 4, wrapper: "div", unrelated: false, rail: false, path: "/", aria_label: nil, byline: false, author_record: false)
     root = File.expand_path("../../..", __dir__)
