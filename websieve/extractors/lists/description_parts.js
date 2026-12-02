@@ -239,7 +239,8 @@
       if (heading && pageTitles.indexOf(text.toLowerCase()) !== -1 &&
           !(preserveSourceTitle && pageHeading && el.tagName === "H1")) return;
        if (!(hasItems && (pageHeading || linkedSectionHeading || inlineProse)) && !(options && options.preserveTextLengths) &&
-           !sourceOwnedDescription && (text.length < 30 || text.length > 2000)) return;
+           !sourceOwnedDescription && (text.length < 30 || text.length > 2000) &&
+           !(text.length < 30 && listShortDataDescription(el, root, items))) return;
       var ownedHeaderProse = el.hasAttribute("data-fetch-util-owned-header-prose");
       if (!ownedHeaderProse && (listNoiseText(text) || cookieNoticeText(text) || legalFooterText(text) || weatherModuleText(text))) return;
       var links = el.querySelectorAll("a[href]").length;

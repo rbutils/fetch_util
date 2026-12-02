@@ -19,6 +19,27 @@
     return false;
   }
 
+  function listShortDataDescription(node, root, items) {
+    if (items && items.length || node.tagName !== "P" ||
+        !node.parentElement || node.parentElement.tagName !== "LI" ||
+        !node.parentElement.parentElement || !node.parentElement.parentElement.matches("ol, ul") ||
+        listDescriptionListInterface(node)) return false;
+    var link = node.querySelectorAll("a[href]");
+    if (link.length !== 1 || !materializedHttpUrl(link[0].getAttribute("href")) ||
+        !normalizeText(link[0].textContent) || listCardNodeHidden(link[0]) ||
+        listDescriptionListInterface(link[0])) return false;
+    var data = node.cloneNode(true);
+    data.querySelectorAll("a, button").forEach(function(element) { element.remove(); });
+    if (!/\d/.test(normalizeText(data.textContent))) return false;
+    if (node.querySelector("input, select, textarea, [role='button'], [aria-controls], [aria-expanded]")) return false;
+    var list = node.parentElement.parentElement;
+    while (list.parentElement && list.parentElement.tagName === "LI" &&
+        list.parentElement.parentElement && list.parentElement.parentElement.matches("ol, ul")) {
+      list = list.parentElement.parentElement;
+    }
+    return root.contains(list) && list.querySelectorAll("li > p a[href]").length >= 2;
+  }
+
   function completeListDescriptionList(list) {
     function visit(node) {
       if (node.nodeType === 3 || node.nodeType === 8) return true;
